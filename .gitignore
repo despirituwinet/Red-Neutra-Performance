@@ -1,8 +1,20 @@
+# Python
 __pycache__/
 *.pyc
 .venv/
 venv/
+
+# Entorno y secretos
 .env
-*.log
-proyectos/
 config/ia.json
+
+# Datos de proyectos (no subir al repo)
+proyectos/
+testsuit-*/
+datos/
+*.log
+
+# Binarios grandes
+cloudflared.exe
+ngrok.exe
+ngrok.zip
