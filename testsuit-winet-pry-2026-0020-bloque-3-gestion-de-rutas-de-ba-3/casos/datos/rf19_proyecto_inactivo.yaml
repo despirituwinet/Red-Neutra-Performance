@@ -1,0 +1,8 @@
+# Proyecto Backbone INACTIVO (in_estado = 1) creado como dato de prueba
+# para CP19-49. No debe aparecer en la lupa de Código de proyecto.
+identificador: B-00999
+consulta: RF19_PROYECTO_INACTIVO
+campos:
+  Código de proyecto: B-00999
+  Nombre de proyecto: "QA RF19 proyecto inactivo"
+  Marcar para desactivar: "Si"

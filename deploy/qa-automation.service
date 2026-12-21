@@ -1,0 +1,26 @@
+[Unit]
+Description=QA Automation FastAPI
+After=network.target
+
+[Service]
+Type=simple
+User=qa-app
+Group=qa-app
+WorkingDirectory=/opt/qa-automation/current
+EnvironmentFile=/etc/qa-automation/app.env
+Environment=QA_WORKSPACE=/var/lib/qa-automation/proyectos
+Environment=QA_CREDENCIALES_SOLO_RUNNER=1
+Environment=QA_EJECUCION_SERVIDOR=0
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/qa-automation/current/.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+Restart=on-failure
+RestartSec=3
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/qa-automation
+
+[Install]
+WantedBy=multi-user.target

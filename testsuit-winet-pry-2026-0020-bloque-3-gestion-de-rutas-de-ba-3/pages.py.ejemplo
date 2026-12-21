@@ -1,0 +1,19 @@
+"""Selectores propios del proyecto (opcional).
+
+La biblioteca común ubica los elementos por su etiqueta visible y el texto de los botones.
+Si una pantalla no se deja ubicar así (lo verás en la captura o el trace del paso que falla),
+renombra este archivo a pages.py y sobrescribe solo el método que necesites.
+"""
+from qa_core.ui import Pantalla as Base
+
+
+class Pantalla(Base):
+    # Ejemplo: un campo sin etiqueta asociada que se ubica por su id
+    # def campo(self, campo):
+    #     if campo == "Código de ruta":
+    #         return self.page.locator("#txtCodRuta")
+    #     return super().campo(campo)
+
+    # Ejemplo: una grilla con selector propio
+    # VENTANA = ".modal.show, .ui-dialog:visible"
+    pass

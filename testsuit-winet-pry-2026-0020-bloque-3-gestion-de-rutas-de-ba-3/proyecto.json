@@ -1,0 +1,1641 @@
+{
+ "slug": "testsuit-winet-pry-2026-0020-bloque-3-gestion-de-rutas-de-ba-3",
+ "nombre": "TESTSUIT-WINET-PRY-2026-0020 - Bloque 3- Gestión de rutas de BACKBONE (RF-18 a RF-22)v2",
+ "codigo": "",
+ "creado": "2026-12-15T10:55:10",
+ "creado_por": "Daniel Espiritu",
+ "etapa": "automatizado",
+ "dft": "",
+ "md": "",
+ "testsuite": "TESTSUIT-WINET-PRY-2026-0020 - Bloque 3- Gestión de rutas de BACKBONE (RF-18 a RF-22)v2.xlsx",
+ "ia_modo": "importado",
+ "aprobacion": {
+  "analista_funcional": "Daniel",
+  "registrado_por": "Daniel Espiritu",
+  "fecha": "15/12/2026",
+  "nota": "Aprobada"
+ },
+ "ejecuciones": [
+  {
+   "id": "f8c5c23e7f",
+   "fecha": "2026-12-15T11:37:11",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": true,
+   "resumen": {
+    "PASS": 0,
+    "FAIL": 1,
+    "BLOQUEADO": 0
+   },
+   "reporte": ""
+  },
+  {
+   "id": "b3ad96ae19",
+   "fecha": "2026-12-15T12:02:39",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": true,
+   "resumen": {
+    "PASS": 0,
+    "FAIL": 1,
+    "BLOQUEADO": 0
+   },
+   "reporte": ""
+  },
+  {
+   "id": "7cfa2264ce",
+   "fecha": "2026-12-15T12:08:17",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": true,
+   "resumen": {
+    "PASS": 0,
+    "FAIL": 1,
+    "BLOQUEADO": 0
+   },
+   "reporte": ""
+  },
+  {
+   "id": "eac175f16b",
+   "fecha": "2026-12-15T12:08:36",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": true,
+   "resumen": {
+    "PASS": 0,
+    "FAIL": 1,
+    "BLOQUEADO": 0
+   },
+   "reporte": ""
+  },
+  {
+   "id": "49cfa1d367",
+   "fecha": "2026-12-15T12:12:12",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": true,
+   "resumen": {
+    "PASS": 0,
+    "FAIL": 1,
+    "BLOQUEADO": 0
+   },
+   "reporte": ""
+  },
+  {
+   "id": "d347bd27b8",
+   "fecha": "2026-12-15T12:55:18",
+   "analista": "Daniel Espiritu",
+   "casos": 22,
+   "demo": true,
+   "resumen": {
+    "PASS": 0,
+    "FAIL": 0,
+    "BLOQUEADO": 22
+   },
+   "reporte": "Evidencias/_demo/2026-12-15_1255/reporte_125509.html"
+  },
+  {
+   "id": "19b59b6ea4",
+   "fecha": "2026-12-15T12:55:28",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": true,
+   "resumen": {
+    "PASS": 0,
+    "FAIL": 0,
+    "BLOQUEADO": 1
+   },
+   "reporte": "Evidencias/_demo/2026-12-15_1255/reporte_125525.html"
+  },
+  {
+   "id": "5a33f784ee",
+   "fecha": "2026-12-15T12:56:26",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": false,
+   "resumen": {
+    "PASS": 0,
+    "FAIL": 1,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-15_1256/reporte_125607.html"
+  },
+  {
+   "id": "40c76fef68",
+   "fecha": "2026-12-15T13:20:01",
+   "analista": "Daniel Espiritu",
+   "casos": 2,
+   "demo": false,
+   "resumen": {
+    "PASS": 0,
+    "FAIL": 2,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-15_1319/reporte_131917.html"
+  },
+  {
+   "id": "3c48d02639",
+   "fecha": "2026-12-15T15:56:43",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": false,
+   "resumen": {
+    "PASS": 0,
+    "FAIL": 1,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-15_1556/reporte_155623.html"
+  },
+  {
+   "id": "95f1745ec2",
+   "fecha": "2026-12-15T15:58:10",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": false,
+   "resumen": {
+    "PASS": 0,
+    "FAIL": 1,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-15_1557/reporte_155759.html"
+  },
+  {
+   "id": "bf364c575b",
+   "fecha": "2026-12-15T16:00:58",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": false,
+   "resumen": {
+    "PASS": 0,
+    "FAIL": 1,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-15_1600/reporte_160035.html"
+  },
+  {
+   "id": "b05a1c413e",
+   "fecha": "2026-12-15T16:04:54",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": false,
+   "resumen": {
+    "PASS": 0,
+    "FAIL": 1,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-15_1604/reporte_160401.html"
+  },
+  {
+   "id": "95928a22cb",
+   "fecha": "2026-12-15T16:08:37",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": false,
+   "resumen": {
+    "PASS": 0,
+    "FAIL": 1,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-15_1607/reporte_160743.html"
+  },
+  {
+   "id": "704ddf6304",
+   "fecha": "2026-12-15T16:10:04",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": false,
+   "resumen": {
+    "PASS": 0,
+    "FAIL": 1,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-15_1609/reporte_160910.html"
+  },
+  {
+   "id": "35ea363726",
+   "fecha": "2026-12-15T16:49:06",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": false,
+   "resumen": {
+    "PASS": 0,
+    "FAIL": 0,
+    "BLOQUEADO": 0
+   },
+   "reporte": ""
+  },
+  {
+   "id": "7464de8d3a",
+   "fecha": "2026-12-15T16:49:41",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": false,
+   "resumen": {
+    "PASS": 0,
+    "FAIL": 0,
+    "BLOQUEADO": 0
+   },
+   "reporte": ""
+  },
+  {
+   "id": "733c401724",
+   "fecha": "2026-12-15T16:51:15",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": false,
+   "resumen": {
+    "PASS": 0,
+    "FAIL": 0,
+    "BLOQUEADO": 0
+   },
+   "reporte": ""
+  },
+  {
+   "id": "2ac75acea8",
+   "fecha": "2026-12-15T16:51:31",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": false,
+   "resumen": {
+    "PASS": 0,
+    "FAIL": 0,
+    "BLOQUEADO": 0
+   },
+   "reporte": ""
+  },
+  {
+   "id": "678b9b5b94",
+   "fecha": "2026-12-15T16:54:02",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": false,
+   "resumen": {
+    "PASS": 1,
+    "FAIL": 0,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-15_1653/reporte_165314.html"
+  },
+  {
+   "id": "6985cecedb",
+   "fecha": "2026-12-15T17:00:04",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": false,
+   "resumen": {
+    "PASS": 1,
+    "FAIL": 0,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-15_1659/reporte_165916.html"
+  },
+  {
+   "id": "4db5b6db60",
+   "fecha": "2026-12-15T17:04:02",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": false,
+   "resumen": {
+    "PASS": 0,
+    "FAIL": 1,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-15_1702/reporte_170242.html"
+  },
+  {
+   "id": "b5d0ed6d1a",
+   "fecha": "2026-12-15T17:05:34",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": false,
+   "resumen": {
+    "PASS": 0,
+    "FAIL": 1,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-15_1704/reporte_170437.html"
+  },
+  {
+   "id": "81fa9d7d67",
+   "fecha": "2026-12-15T17:13:30",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": false,
+   "resumen": {
+    "PASS": 1,
+    "FAIL": 0,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-15_1712/reporte_171237.html"
+  },
+  {
+   "id": "486151d94b",
+   "fecha": "2026-12-15T17:20:11",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": false,
+   "resumen": {
+    "PASS": 1,
+    "FAIL": 0,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-15_1718/reporte_171843.html"
+  },
+  {
+   "id": "6d070c6c42",
+   "fecha": "2026-12-15T17:24:58",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": false,
+   "resumen": {
+    "PASS": 1,
+    "FAIL": 0,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-15_1724/reporte_172408.html"
+  },
+  {
+   "id": "c95563c46c",
+   "fecha": "2026-12-15T17:34:46",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": false,
+   "resumen": {
+    "PASS": 0,
+    "FAIL": 1,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-15_1733/reporte_173351.html"
+  },
+  {
+   "id": "7fb65e123c",
+   "fecha": "2026-12-15T17:36:21",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": false,
+   "resumen": {
+    "PASS": 1,
+    "FAIL": 0,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-15_1735/reporte_173527.html"
+  },
+  {
+   "id": "a8ca94947e",
+   "fecha": "2026-12-15T17:43:33",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": false,
+   "resumen": {
+    "PASS": 1,
+    "FAIL": 0,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-15_1742/reporte_174239.html"
+  },
+  {
+   "id": "c5924937dc",
+   "fecha": "2026-12-15T17:53:17",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": false,
+   "resumen": {
+    "PASS": 1,
+    "FAIL": 0,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-15_1752/reporte_175227.html"
+  },
+  {
+   "id": "e58e0be1d6",
+   "fecha": "2026-12-15T17:58:30",
+   "analista": "Daniel Espiritu",
+   "casos": 2,
+   "demo": false,
+   "resumen": {
+    "PASS": 2,
+    "FAIL": 0,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-15_1756/reporte_175649.html"
+  },
+  {
+   "id": "f3fc734084",
+   "fecha": "2026-12-15T18:12:04",
+   "analista": "Daniel Espiritu",
+   "casos": 3,
+   "demo": false,
+   "resumen": {
+    "PASS": 2,
+    "FAIL": 1,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-15_1809/reporte_180936.html"
+  },
+  {
+   "id": "178f77d824",
+   "fecha": "2026-12-15T18:25:36",
+   "analista": "Daniel Espiritu",
+   "casos": 5,
+   "demo": false,
+   "resumen": {
+    "PASS": 2,
+    "FAIL": 3,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-15_1821/reporte_182135.html"
+  },
+  {
+   "id": "232a3ef812",
+   "fecha": "2026-12-15T18:28:53",
+   "analista": "Daniel Espiritu",
+   "casos": 5,
+   "demo": false,
+   "resumen": {
+    "PASS": 0,
+    "FAIL": 0,
+    "BLOQUEADO": 5
+   },
+   "reporte": "Evidencias/2026-12-15_1826/reporte_182621.html"
+  },
+  {
+   "id": "5ddaa83932",
+   "fecha": "2026-12-16T11:16:27",
+   "analista": "Daniel Espiritu",
+   "casos": 6,
+   "demo": false,
+   "resumen": {
+    "PASS": 5,
+    "FAIL": 1,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-16_1111/reporte_111127.html"
+  },
+  {
+   "id": "fe8ec46fd9",
+   "fecha": "2026-12-16T11:25:32",
+   "analista": "Daniel Espiritu",
+   "casos": 2,
+   "demo": false,
+   "resumen": {
+    "PASS": 1,
+    "FAIL": 1,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-16_1123/reporte_112347.html"
+  },
+  {
+   "id": "14a6382160",
+   "fecha": "2026-12-16T11:29:42",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": false,
+   "resumen": {
+    "PASS": 0,
+    "FAIL": 1,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-16_1128/reporte_112831.html"
+  },
+  {
+   "id": "8d4253a755",
+   "fecha": "2026-12-16T11:32:40",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": false,
+   "resumen": {
+    "PASS": 1,
+    "FAIL": 0,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-16_1131/reporte_113145.html"
+  },
+  {
+   "id": "8a3930b740",
+   "fecha": "2026-12-16T17:41:23",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": false,
+   "resumen": {
+    "PASS": 0,
+    "FAIL": 1,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-16_1740/reporte_174032.html"
+  },
+  {
+   "id": "537c807bbf",
+   "fecha": "2026-12-16T17:58:56",
+   "analista": "Daniel Espiritu",
+   "casos": 6,
+   "demo": false,
+   "resumen": {
+    "PASS": 3,
+    "FAIL": 3,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-16_1752/reporte_175207.html"
+  },
+  {
+   "id": "2c8ad50ed9",
+   "fecha": "2026-12-16T18:02:37",
+   "analista": "Daniel Espiritu",
+   "casos": 3,
+   "demo": false,
+   "resumen": {
+    "PASS": 1,
+    "FAIL": 2,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-16_1759/reporte_175934.html"
+  },
+  {
+   "id": "0d2b830cde",
+   "fecha": "2026-12-16T18:05:38",
+   "analista": "Daniel Espiritu",
+   "casos": 2,
+   "demo": false,
+   "resumen": {
+    "PASS": 2,
+    "FAIL": 0,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-16_1803/reporte_180357.html"
+  },
+  {
+   "id": "638adad191",
+   "fecha": "2026-12-16T18:26:00",
+   "analista": "Daniel Espiritu",
+   "casos": 4,
+   "demo": false,
+   "resumen": {
+    "PASS": 4,
+    "FAIL": 0,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-16_1822/reporte_182230.html"
+  },
+  {
+   "id": "1c8010cfee",
+   "fecha": "2026-12-16T18:28:32",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": false,
+   "resumen": {
+    "PASS": 0,
+    "FAIL": 1,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-16_1813/reporte_181324.html"
+  },
+  {
+   "id": "50c9dfb288",
+   "fecha": "2026-12-16T18:28:56",
+   "analista": "Daniel Espiritu",
+   "casos": 2,
+   "demo": false,
+   "resumen": {
+    "PASS": 0,
+    "FAIL": 2,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-16_1826/reporte_182640.html"
+  },
+  {
+   "id": "5bb253cf39",
+   "fecha": "2026-12-16T18:29:38",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": false,
+   "resumen": {
+    "PASS": 0,
+    "FAIL": 1,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-16_1828/reporte_182837.html"
+  },
+  {
+   "id": "d8deeea74b",
+   "fecha": "2026-12-16T18:31:10",
+   "analista": "Daniel Espiritu",
+   "casos": 2,
+   "demo": false,
+   "resumen": {
+    "PASS": 0,
+    "FAIL": 2,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-16_1829/reporte_182946.html"
+  },
+  {
+   "id": "72b49e8ee7",
+   "fecha": "2026-12-16T18:33:32",
+   "analista": "Daniel Espiritu",
+   "casos": 2,
+   "demo": false,
+   "resumen": {
+    "PASS": 2,
+    "FAIL": 0,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-16_1832/reporte_183209.html"
+  },
+  {
+   "id": "383515b8d2",
+   "fecha": "2026-12-16T18:35:57",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": false,
+   "resumen": {
+    "PASS": 1,
+    "FAIL": 0,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-16_1835/reporte_183500.html"
+  },
+  {
+   "id": "39bcbfac36",
+   "fecha": "2026-12-16T18:37:49",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": false,
+   "resumen": {
+    "PASS": 0,
+    "FAIL": 1,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-16_1836/reporte_183655.html"
+  },
+  {
+   "id": "72463c9981",
+   "fecha": "2026-12-16T18:40:58",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": false,
+   "resumen": {
+    "PASS": 0,
+    "FAIL": 1,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-16_1825/reporte_182554.html"
+  },
+  {
+   "id": "8aca79d7cf",
+   "fecha": "2026-12-16T18:42:00",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": false,
+   "resumen": {
+    "PASS": 0,
+    "FAIL": 1,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-16_1840/reporte_184017.html"
+  },
+  {
+   "id": "1a404a7998",
+   "fecha": "2026-12-16T18:42:25",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": false,
+   "resumen": {
+    "PASS": 0,
+    "FAIL": 1,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-16_1827/reporte_182711.html"
+  },
+  {
+   "id": "dcefd37646",
+   "fecha": "2026-12-16T18:42:27",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": false,
+   "resumen": {
+    "PASS": 0,
+    "FAIL": 1,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-16_1827/reporte_182749.html"
+  },
+  {
+   "id": "05f30d3eab",
+   "fecha": "2026-12-16T18:50:27",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": false,
+   "resumen": {
+    "PASS": 1,
+    "FAIL": 0,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-16_1849/reporte_184936.html"
+  },
+  {
+   "id": "71193b8b92",
+   "fecha": "2026-12-16T18:54:10",
+   "analista": "Daniel Espiritu",
+   "casos": 3,
+   "demo": false,
+   "resumen": {
+    "PASS": 2,
+    "FAIL": 1,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-16_1851/reporte_185145.html"
+  },
+  {
+   "id": "67804a4a54",
+   "fecha": "2026-12-16T19:03:10",
+   "analista": "Daniel Espiritu",
+   "casos": 2,
+   "demo": false,
+   "resumen": {
+    "PASS": 1,
+    "FAIL": 1,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-16_1901/reporte_190105.html"
+  },
+  {
+   "id": "2b04c8cc04",
+   "fecha": "2026-12-16T19:04:31",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": false,
+   "resumen": {
+    "PASS": 0,
+    "FAIL": 1,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-16_1903/reporte_190340.html"
+  },
+  {
+   "id": "59303cf6c2",
+   "fecha": "2026-12-16T19:07:33",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": false,
+   "resumen": {
+    "PASS": 1,
+    "FAIL": 0,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-16_1906/reporte_190643.html"
+  },
+  {
+   "id": "1c8650b3fa",
+   "fecha": "2026-12-16T19:14:58",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": false,
+   "resumen": {
+    "PASS": 1,
+    "FAIL": 0,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-16_1914/reporte_191403.html"
+  },
+  {
+   "id": "87bacee097",
+   "fecha": "2026-12-16T19:18:39",
+   "analista": "Daniel Espiritu",
+   "casos": 3,
+   "demo": false,
+   "resumen": {
+    "PASS": 0,
+    "FAIL": 3,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-16_1915/reporte_191507.html"
+  },
+  {
+   "id": "c1ada76955",
+   "fecha": "2026-12-16T19:22:15",
+   "analista": "Daniel Espiritu",
+   "casos": 3,
+   "demo": false,
+   "resumen": {
+    "PASS": 2,
+    "FAIL": 1,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-16_1919/reporte_191912.html"
+  },
+  {
+   "id": "99267b5557",
+   "fecha": "2026-12-16T19:23:22",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": false,
+   "resumen": {
+    "PASS": 1,
+    "FAIL": 0,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-16_1922/reporte_192230.html"
+  },
+  {
+   "id": "70982dfeba",
+   "fecha": "2026-12-17T00:18:35",
+   "analista": "Daniel Espiritu",
+   "casos": 9,
+   "demo": false,
+   "resumen": {
+    "PASS": 8,
+    "FAIL": 1,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-17_0016/reporte_001600.html"
+  },
+  {
+   "id": "932a117845",
+   "fecha": "2026-12-17T15:39:11",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": false,
+   "resumen": {
+    "PASS": 0,
+    "FAIL": 1,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-17_1538/reporte_153853.html"
+  },
+  {
+   "id": "6affcaf927",
+   "fecha": "2026-12-17T15:48:51",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": false,
+   "resumen": {
+    "PASS": 1,
+    "FAIL": 0,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-17_1548/reporte_154835.html"
+  },
+  {
+   "id": "e60f405f15",
+   "fecha": "2026-12-17T15:52:17",
+   "analista": "Daniel Espiritu",
+   "casos": 2,
+   "demo": false,
+   "resumen": {
+    "PASS": 0,
+    "FAIL": 2,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-17_1550/reporte_155016.html"
+  },
+  {
+   "id": "d6a2d0cabb",
+   "fecha": "2026-12-17T16:12:54",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": false,
+   "resumen": {
+    "PASS": 0,
+    "FAIL": 1,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-17_1611/reporte_161146.html"
+  },
+  {
+   "id": "bc786ba05f",
+   "fecha": "2026-12-17T16:14:54",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": false,
+   "resumen": {
+    "PASS": 0,
+    "FAIL": 1,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-17_1613/reporte_161308.html"
+  },
+  {
+   "id": "d579ff4bed",
+   "fecha": "2026-12-17T16:18:09",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": false,
+   "resumen": {
+    "PASS": 0,
+    "FAIL": 1,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-17_1616/reporte_161653.html"
+  },
+  {
+   "id": "ae21809214",
+   "fecha": "2026-12-17T16:23:46",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": false,
+   "resumen": {
+    "PASS": 1,
+    "FAIL": 0,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-17_1622/reporte_162242.html"
+  },
+  {
+   "id": "0179aa6252",
+   "fecha": "2026-12-17T16:26:10",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": false,
+   "resumen": {
+    "PASS": 0,
+    "FAIL": 1,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-17_1625/reporte_162519.html"
+  },
+  {
+   "id": "9eb2581b2a",
+   "fecha": "2026-12-17T18:12:00",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": false,
+   "resumen": {
+    "PASS": 0,
+    "FAIL": 1,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-17_1811/reporte_181106.html"
+  },
+  {
+   "id": "d80c065b8c",
+   "fecha": "2026-12-18T14:59:27",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": false,
+   "resumen": {
+    "PASS": 1,
+    "FAIL": 0,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-18_1458/reporte_145832.html"
+  },
+  {
+   "id": "db9169d843",
+   "fecha": "2026-12-18T15:40:39",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": false,
+   "resumen": {
+    "PASS": 0,
+    "FAIL": 0,
+    "BLOQUEADO": 0
+   },
+   "reporte": ""
+  },
+  {
+   "id": "71329ed3a7",
+   "fecha": "2026-12-18T15:42:39",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": false,
+   "resumen": {
+    "PASS": 1,
+    "FAIL": 0,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-18_1541/reporte_154137.html"
+  },
+  {
+   "id": "0b3929168f",
+   "fecha": "2026-12-18T15:44:16",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": false,
+   "resumen": {
+    "PASS": 1,
+    "FAIL": 0,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-18_1543/reporte_154313.html"
+  },
+  {
+   "id": "1e3b9727e8",
+   "fecha": "2026-12-18T15:50:05",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": false,
+   "resumen": {
+    "PASS": 0,
+    "FAIL": 1,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-18_1549/reporte_154905.html"
+  },
+  {
+   "id": "819ae55b9a",
+   "fecha": "2026-12-18T16:08:02",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": false,
+   "resumen": {
+    "PASS": 1,
+    "FAIL": 0,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-18_1607/reporte_160702.html"
+  },
+  {
+   "id": "2b6989c6dd",
+   "fecha": "2026-12-18T16:17:41",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": false,
+   "resumen": {
+    "PASS": 1,
+    "FAIL": 0,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-18_1616/reporte_161642.html"
+  },
+  {
+   "id": "65076e7188",
+   "fecha": "2026-12-18T16:28:27",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": false,
+   "resumen": {
+    "PASS": 1,
+    "FAIL": 0,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-18_1627/reporte_162728.html"
+  },
+  {
+   "id": "00d340d272",
+   "fecha": "2026-12-21T12:25:05",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": false,
+   "resumen": {
+    "PASS": 0,
+    "FAIL": 1,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-21_1225/reporte_122502.html"
+  },
+  {
+   "id": "55d6dd02e9",
+   "fecha": "2026-12-21T12:27:36",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": false,
+   "resumen": {
+    "PASS": 1,
+    "FAIL": 0,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-21_1226/reporte_122638.html"
+  },
+  {
+   "id": "fa815e082e",
+   "fecha": "2026-12-21T12:37:30",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": false,
+   "resumen": {
+    "PASS": 1,
+    "FAIL": 0,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-21_1236/reporte_123633.html"
+  },
+  {
+   "id": "4cb67f91cd",
+   "fecha": "2026-12-21T12:43:55",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": false,
+   "resumen": {
+    "PASS": 1,
+    "FAIL": 0,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-21_1242/reporte_124259.html"
+  },
+  {
+   "id": "939041b260",
+   "fecha": "2026-12-21T12:51:34",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": false,
+   "resumen": {
+    "PASS": 1,
+    "FAIL": 0,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-21_1250/reporte_125037.html"
+  },
+  {
+   "id": "a5237bd614",
+   "fecha": "2026-12-21T12:55:05",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": false,
+   "resumen": {
+    "PASS": 1,
+    "FAIL": 0,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/2026-12-21_1254/reporte_125447.html"
+  },
+  {
+   "id": "cb09825568",
+   "fecha": "2026-12-21T12:59:58",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": false,
+   "resumen": {
+    "PASS": 1,
+    "FAIL": 0,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/reporte_125938.html"
+  },
+  {
+   "id": "88e19af51a",
+   "fecha": "2026-12-21T13:03:53",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": false,
+   "resumen": {
+    "PASS": 1,
+    "FAIL": 0,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/reporte_130333.html"
+  },
+  {
+   "id": "6347526961",
+   "fecha": "2026-12-21T13:05:05",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": false,
+   "resumen": {
+    "PASS": 1,
+    "FAIL": 0,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/reporte_130449.html"
+  },
+  {
+   "id": "dc6414ee83",
+   "fecha": "2026-12-21T13:20:24",
+   "analista": "Daniel Espiritu",
+   "casos": 7,
+   "demo": false,
+   "resumen": {
+    "PASS": 6,
+    "FAIL": 0,
+    "BLOQUEADO": 1
+   },
+   "reporte": "Evidencias/reporte_131809.html"
+  },
+  {
+   "id": "c12eb8b885",
+   "fecha": "2026-12-21T13:27:25",
+   "analista": "Daniel Espiritu",
+   "casos": 22,
+   "demo": false,
+   "resumen": {
+    "PASS": 14,
+    "FAIL": 0,
+    "BLOQUEADO": 8
+   },
+   "reporte": "Evidencias/reporte_132123.html"
+  },
+  {
+   "id": "fbdb62bf7d",
+   "fecha": "2026-12-21T14:22:09",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": false,
+   "resumen": {
+    "PASS": 1,
+    "FAIL": 0,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/reporte_142148.html"
+  },
+  {
+   "id": "913aa7baa3",
+   "fecha": "2026-12-21T14:25:27",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": false,
+   "resumen": {
+    "PASS": 1,
+    "FAIL": 0,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/reporte_142510.html"
+  },
+  {
+   "id": "c40ecf7f96",
+   "fecha": "2026-12-21T14:31:11",
+   "analista": "Daniel Espiritu",
+   "casos": 1,
+   "demo": false,
+   "resumen": {
+    "PASS": 1,
+    "FAIL": 0,
+    "BLOQUEADO": 0
+   },
+   "reporte": "Evidencias/reporte_143052.html"
+  }
+ ],
+ "automatizacion": {
+  "casos": 116,
+  "automatizados": 116,
+  "pasos_total": 63,
+  "pasos_existentes": 63,
+  "pasos_por_programar": [],
+  "uso": {
+   "datos": {
+    "rf18_backbone_existente": [
+     "CP18-06",
+     "CP18-18",
+     "CP18-34",
+     "CP18-35"
+    ],
+    "rf18_opciones_tipo_enlace": [
+     "CP18-07"
+    ],
+    "rf18_agregacion_sin_red": [
+     "CP18-10"
+    ],
+    "rf18_vno_inactivo": [
+     "CP18-15"
+    ],
+    "rf18_sin_fecha_inicio": [
+     "CP18-19"
+    ],
+    "rf18_habilitado_sin_fecha": [
+     "CP18-21"
+    ],
+    "rf18_otro_estado_sin_fechas": [
+     "CP18-22"
+    ],
+    "rf18_baja_sin_fecha": [
+     "CP18-24"
+    ],
+    "rf18_departamentos_lima_metropolitana": [
+     "CP18-26"
+    ],
+    "rf18_departamentos_lima_provincia": [
+     "CP18-27"
+    ],
+    "rf18_departamentos_provincia": [
+     "CP18-28"
+    ],
+    "rf18_obligatorios_vacios": [
+     "CP18-30"
+    ],
+    "rf18_agregacion_habilitado": [
+     "CP18-31"
+    ],
+    "rf18_baja_con_fecha": [
+     "CP18-32"
+    ],
+    "rf18_backbone_historico": [
+     "CP18-36",
+     "CP18-39"
+    ],
+    "rf19_proyecto_inactivo": [
+     "CP19-49"
+    ],
+    "rf19_proyecto_backbone": [
+     "CP19-50"
+    ],
+    "rf19_proyecto_agregacion": [
+     "CP19-51"
+    ],
+    "rf19_proyecto_otro_tipo": [
+     "CP19-52"
+    ],
+    "rf19_sin_codigo": [
+     "CP19-60"
+    ],
+    "rf19_enlace_backbone_completo": [
+     "CP19-61"
+    ],
+    "rf20_enlace_backbone": [
+     "CP20-63",
+     "CP20-64",
+     "CP20-65",
+     "CP20-72",
+     "CP20-73",
+     "CP20-75",
+     "CP20-76",
+     "CP20-77",
+     "CP20-79",
+     "CP20-81",
+     "CP22-116"
+    ],
+    "rf20_otro_proyecto": [
+     "CP20-65"
+    ],
+    "rf20_enlace_estado": [
+     "CP20-66",
+     "CP20-67"
+    ],
+    "rf20_ruta_proyectada": [
+     "CP20-68"
+    ],
+    "rf20_ruta_existente": [
+     "CP20-69"
+    ],
+    "rf20_sin_enlaces": [
+     "CP20-70"
+    ],
+    "rf20_ruta_baja": [
+     "CP20-71"
+    ],
+    "rf20_proveedor_inactivo": [
+     "CP20-74"
+    ],
+    "rf20_enlace_con_proveedor_inactivo": [
+     "CP20-74"
+    ],
+    "rf20_enlace_sin_proveedor": [
+     "CP20-75"
+    ],
+    "rf20_nuevo_enlace": [
+     "CP20-76"
+    ],
+    "rf20_ruta_varios_enlaces": [
+     "CP20-80"
+    ],
+    "rf21_cuadro_empalme": [
+     "CP21-82",
+     "CP21-83",
+     "CP21-84",
+     "CP21-85",
+     "CP21-86",
+     "CP21-87"
+    ],
+    "rf21_rutas_fusionables": [
+     "CP21-88",
+     "CP21-90"
+    ],
+    "rf21_ruta_compartida": [
+     "CP21-101",
+     "CP21-102",
+     "CP21-89"
+    ],
+    "rf21_rutas_no_continuas": [
+     "CP21-91"
+    ],
+    "rf21_rutas_distinta_fibra": [
+     "CP21-92"
+    ],
+    "rf21_rutas_distinta_capacidad": [
+     "CP21-93"
+    ],
+    "rf21_rutas_distinto_proveedor": [
+     "CP21-94"
+    ],
+    "rf21_enlaces_sin_terminal_comun": [
+     "CP21-95"
+    ],
+    "rf21_mufa_intermedia": [
+     "CP21-96"
+    ],
+    "rf21_ampliar_ruta_fusionada": [
+     "CP21-97"
+    ],
+    "rf21_rutas_para_dividir": [
+     "CP21-100",
+     "CP21-103",
+     "CP21-98",
+     "CP21-99"
+    ],
+    "rf21_ruta_cinco_enlaces": [
+     "CP21-104",
+     "CP21-105",
+     "CP21-106",
+     "CP21-107"
+    ],
+    "rf22_proveedor_inactivo": [
+     "CP22-110"
+    ],
+    "rf22_mufa_proveedor_inactivo": [
+     "CP22-110"
+    ],
+    "rf22_mufa_sin_proveedor": [
+     "CP22-111"
+    ],
+    "rf22_mufa_existente": [
+     "CP22-115"
+    ]
+   },
+   "consultas": {
+    "RF18_PROYECTOS_TOTAL": [
+     "CP18-01"
+    ],
+    "RF18_ROL_ENLACE": [
+     "CP18-11"
+    ],
+    "RF18_TIPO_INTERVENCION": [
+     "CP18-12"
+    ],
+    "RF18_TIPO_SERVICIO_OPTICO": [
+     "CP18-13"
+    ],
+    "RF18_VNO_ACTIVOS": [
+     "CP18-14",
+     "CP18-15"
+    ],
+    "RF18_ESTADO_BAJA": [
+     "CP18-17"
+    ],
+    "RF18_PROYECTO_GUARDADO": [
+     "CP18-19",
+     "CP18-22"
+    ],
+    "RF18_ZONAS": [
+     "CP18-25"
+    ],
+    "RF18_PROYECTO_NUEVOS_CAMPOS": [
+     "CP18-31",
+     "CP18-32"
+    ],
+    "RF18_PROYECTOS_BACKBONE": [
+     "CP18-33"
+    ],
+    "RF18_EDICION_GUARDADA": [
+     "CP18-35"
+    ],
+    "RF18_HISTORICOS_PENDIENTE": [
+     "CP18-37"
+    ],
+    "RF18_ZONAS_HISTORICAS": [
+     "CP18-38"
+    ],
+    "RF18_HISTORICO_TIPO_RED": [
+     "CP18-39"
+    ],
+    "RF19_VISTA_TOTAL": [
+     "CP19-42"
+    ],
+    "RF19_VISTA_RED_BACKBONE": [
+     "CP19-43",
+     "CP20-62"
+    ],
+    "RF19_PROYECTOS_BACKBONE_ACTIVOS": [
+     "CP19-48"
+    ],
+    "RF19_TECNOLOGIA": [
+     "CP19-53"
+    ],
+    "RF19_TIPO_TRAMA": [
+     "CP19-54"
+    ],
+    "RF19_SERVICIO": [
+     "CP19-55"
+    ],
+    "RF19_ENLACE_BACKBONE_GUARDADO": [
+     "CP19-61"
+    ],
+    "RF20_ESTADO_SINCRONIZADO": [
+     "CP20-66"
+    ],
+    "RF20_RUTA_ELIMINADA": [
+     "CP20-68"
+    ],
+    "RF20_HILOS_ELIMINADOS": [
+     "CP20-69"
+    ],
+    "RF20_ETIQUETAS_CONSERVADAS": [
+     "CP20-71"
+    ],
+    "RF20_PROVEEDORES_ACTIVOS": [
+     "CP20-73",
+     "CP22-109"
+    ],
+    "RF20_NUEVO_ENLACE": [
+     "CP20-76"
+    ],
+    "RF20_ENLACES_SIN_WINET": [
+     "CP20-78"
+    ],
+    "RF20_PROVEEDOR_RUTA": [
+     "CP20-80"
+    ],
+    "RF21_RUTAS_ENLACES": [
+     "CP21-84"
+    ],
+    "RF21_RUTAS_SIN_CAMBIO": [
+     "CP21-100",
+     "CP21-88",
+     "CP21-89",
+     "CP21-91",
+     "CP21-92",
+     "CP21-93",
+     "CP21-94",
+     "CP21-95",
+     "CP21-96"
+    ],
+    "RF21_RUTA_FUSIONADA": [
+     "CP21-90",
+     "CP21-97"
+    ],
+    "RF21_DIVISION_OTROS_PROYECTOS": [
+     "CP21-102"
+    ],
+    "RF21_DIVISION_E1_E3_E5": [
+     "CP21-104"
+    ],
+    "RF21_DIVISION_E2_E3": [
+     "CP21-105"
+    ],
+    "RF21_DIVISION_E2_E4": [
+     "CP21-106"
+    ],
+    "RF21_CODIGO_ORIGINAL_NO_REUTILIZADO": [
+     "CP21-107"
+    ],
+    "RF22_TERMINALES": [
+     "CP22-108"
+    ]
+   }
+  },
+  "datos_pendientes": [
+   "rf18_agregacion_habilitado.yaml",
+   "rf18_agregacion_sin_red.yaml",
+   "rf18_backbone_existente.yaml",
+   "rf18_backbone_historico.yaml",
+   "rf18_baja_con_fecha.yaml",
+   "rf18_baja_sin_fecha.yaml",
+   "rf18_departamentos_lima_metropolitana.yaml",
+   "rf18_departamentos_lima_provincia.yaml",
+   "rf18_departamentos_provincia.yaml",
+   "rf18_habilitado_sin_fecha.yaml",
+   "rf18_obligatorios_vacios.yaml",
+   "rf18_opciones_tipo_enlace.yaml",
+   "rf18_otro_estado_sin_fechas.yaml",
+   "rf18_sin_fecha_inicio.yaml",
+   "rf18_vno_inactivo.yaml",
+   "rf21_ampliar_ruta_fusionada.yaml",
+   "rf21_cuadro_empalme.yaml",
+   "rf21_enlaces_sin_terminal_comun.yaml",
+   "rf21_mufa_intermedia.yaml",
+   "rf21_ruta_cinco_enlaces.yaml",
+   "rf21_ruta_compartida.yaml",
+   "rf21_rutas_distinta_capacidad.yaml",
+   "rf21_rutas_distinta_fibra.yaml",
+   "rf21_rutas_distinto_proveedor.yaml",
+   "rf21_rutas_fusionables.yaml",
+   "rf21_rutas_no_continuas.yaml",
+   "rf21_rutas_para_dividir.yaml"
+  ],
+  "consultas_pendientes": [
+   "RF18_EDICION_GUARDADA.sql",
+   "RF18_ESTADO_BAJA.sql",
+   "RF18_HISTORICOS_PENDIENTE.sql",
+   "RF18_HISTORICO_TIPO_RED.sql",
+   "RF18_PROYECTOS_BACKBONE.sql",
+   "RF18_PROYECTOS_TOTAL.sql",
+   "RF18_PROYECTO_GUARDADO.sql",
+   "RF18_PROYECTO_NUEVOS_CAMPOS.sql",
+   "RF18_ROL_ENLACE.sql",
+   "RF18_TIPO_INTERVENCION.sql",
+   "RF18_TIPO_SERVICIO_OPTICO.sql",
+   "RF18_VNO_ACTIVOS.sql",
+   "RF18_ZONAS.sql",
+   "RF18_ZONAS_HISTORICAS.sql",
+   "RF21_CODIGO_ORIGINAL_NO_REUTILIZADO.sql",
+   "RF21_DIVISION_E1_E3_E5.sql",
+   "RF21_DIVISION_E2_E3.sql",
+   "RF21_DIVISION_E2_E4.sql",
+   "RF21_DIVISION_OTROS_PROYECTOS.sql",
+   "RF21_RUTAS_ENLACES.sql",
+   "RF21_RUTAS_SIN_CAMBIO.sql",
+   "RF21_RUTA_FUSIONADA.sql"
+  ],
+  "features": [
+   "RF-18",
+   "RF-19",
+   "RF-20",
+   "RF-21",
+   "RF-22"
+  ]
+ },
+ "credenciales": {
+  "BASE_URL": "http://10.24.130.14:82/WincoreHRM/main.php",
+  "APP_USER": "user1",
+  "APP_PASSWORD": "123",
+  "DB_HOST": "",
+  "DB_PORT": "3306",
+  "DB_USER": "",
+  "DB_PASSWORD": ""
+ }
+}

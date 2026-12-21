@@ -1,0 +1,7 @@
+# Diagrama con proyecto HABILITADO y ruta existente para pasar a Baja.
+# Se usa Prueba14 (B-00318) para no consumir el registro base 233.
+identificador: "Prueba14"
+campos:
+  Código de proyecto: "B-00318"
+  Estado del proyecto: "HABILITADO"
+  Descripción: "Prueba14"

@@ -1,0 +1,7 @@
+# Registro Enlace Backbone completo (CP19-61).
+# El Código de proyecto se elige por la lupa usando 'identificador'.
+identificador: B-00325
+campos:
+  Capacidad de enlace instalada: "10.55"
+  Capacidad de enlace utilizada: "5.5"
+  Descripción: "QA CP19-61 Enlace Backbone"

@@ -1,0 +1,6 @@
+# Formulario Enlace Backbone sin Código de proyecto (CP19-60).
+# Solo se llenan campos editables; el Código es el obligatorio que falta.
+campos:
+  Capacidad de enlace instalada: "10.55"
+  Capacidad de enlace utilizada: "5.5"
+  Descripción: "QA CP19-60 sin código"

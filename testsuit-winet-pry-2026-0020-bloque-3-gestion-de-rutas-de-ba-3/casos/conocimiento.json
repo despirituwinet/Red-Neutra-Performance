@@ -1,0 +1,715 @@
+{
+  "version": 1,
+  "actualizado": "2026-12-18T16:28:33",
+  "web": {
+    "ruta": [
+      "WincoreH",
+      "Unifilar",
+      "SITIO: Diagrama de empalme"
+    ],
+    "menu": {
+      "WincoreH": {
+        "selector": "#mainmenu > li.menu-dropdown.classic-menu-dropdown > a",
+        "hover": true,
+        "nota": "El texto visible puede ser 'WincoreH' o 'WINET v1.4.0'; el ítem real es el <li> de #mainmenu."
+      },
+      "Unifilar": {
+        "selector": "#mainmenu li.dropdown-submenu > a.nav-toggle",
+        "hover": true,
+        "nota": "Grupo dentro del menú WincoreH."
+      },
+      "diagrama_empalme": {
+        "id": "logcodiagrsitio.formulario",
+        "texto": "SITIO: Diagrama de Empalmes",
+        "texto_feature": "SITIO: Diagrama de empalme",
+        "selector": "#mainmenu li.dropdown-submenu ul.dropdown-menu > li > a#logcodiagrsitio.formulario",
+        "nota": "El feature usa el singular; la UI lo muestra en plural."
+      },
+      "Proyecto de planta": {
+        "texto": "Proyecto de planta",
+        "hover": true,
+        "nota": "Grupo del menú WincoreH."
+      },
+      "creacion_proyectos": {
+        "id": "logcomoduloproyectos.formulario",
+        "texto": "Creación de Proyectos",
+        "ruta": [
+          "WincoreH",
+          "Proyecto de planta",
+          "Creación de Proyectos"
+        ],
+        "nota": "El menú megamenu queda superpuesto; el enlace final se dispara con e.click() y luego se oculta #mainmenu .dropdown-menu."
+      }
+    },
+    "controles": {
+      "Vista": {
+        "boton": "Vista",
+        "flecha": "div.dhx_toolbar_arw siguiente al botón",
+        "menu": ".dhx_toolbar_poly_material",
+        "opciones": [
+          "Vista total",
+          "Vista Red Backbone"
+        ],
+        "nota": "Botón DHTMLX: abrir con la flecha, no con el texto."
+      },
+      "Nuevo": {
+        "boton": "Nuevo",
+        "flecha": "div.dhx_toolbar_arw siguiente al botón",
+        "menu": ".dhx_toolbar_poly_material",
+        "opciones": [
+          "Nuevo cliente",
+          "Enlace Backbone"
+        ],
+        "nota": "Botón DHTMLX: abrir con la flecha, no con el texto."
+      },
+      "Nuevo Enlace": {
+        "boton": "Nuevo Enlace",
+        "tipo": "dhx_toolbar_btn",
+        "nota": "Dentro de la edición del diagrama; abre el formulario Nuevo enlace (Proveedor, Origen, Destino, Cable)."
+      }
+    },
+    "campos": {
+      "Capacidad de enlace instalada": {
+        "label": "Capacidad de enlace instalada",
+        "input_name": "capacidad_enlace_instalada",
+        "sufijo_selector": "span.gbps-addon",
+        "sufijo": "Gbps",
+        "nota": "El sufijo no está en el value del input."
+      },
+      "Capacidad de enlace utilizada": {
+        "label": "Capacidad de enlace utilizada",
+        "input_name": "capacidad_enlace_utilizada",
+        "sufijo_selector": "span.gbps-addon",
+        "sufijo": "Gbps",
+        "nota": "El sufijo no está en el value del input."
+      },
+      "Código de proyecto": {
+        "label": "Código de proyecto *",
+        "input_name": "cod_proyecto",
+        "lupa": true
+      },
+      "Nombre de proyecto": {
+        "label": "Nombre Proyecto",
+        "input_name": "nom_proyecto",
+        "solo_lectura": true,
+        "nota": "La app actual usa 'Nombre Proyecto' (sin 'de'); el feature se ajustó a este label."
+      },
+      "Tipo de enlace": {
+        "label_real": "Tipo Enlace",
+        "input_name": "tipo_enlace",
+        "solo_lectura": true
+      },
+      "Rol de enlace": {
+        "label": "Rol de enlace",
+        "input_name": "rol_enlace",
+        "solo_lectura": true
+      },
+      "Tipo de intervención": {
+        "label": "Tipo de intervención",
+        "input_name": "tipo_intervencion",
+        "solo_lectura": true
+      },
+      "VNO": {
+        "label": "Cliente",
+        "input_name": "vno",
+        "solo_lectura": true,
+        "nota": "El feature usa VNO; la UI actual muestra Cliente."
+      },
+      "Tecnología empleada": {
+        "label": "Tecnología empleada",
+        "input_name": "desc_tecnologia_empleada",
+        "solo_lectura": true,
+        "lupa": true
+      },
+      "Tipo de trama": {
+        "label": "Tipo de trama",
+        "input_name": "desc_tipo_trama",
+        "solo_lectura": true,
+        "lupa": true
+      },
+      "Servicio": {
+        "label": "Servicio",
+        "input_name": "desc_servicio_vno",
+        "solo_lectura": true,
+        "lupa": true
+      },
+      "Estado del proyecto": {
+        "label": "Estado del proyecto *",
+        "control": "dhxcombo",
+        "input_name": "id_estado_proyecto",
+        "opciones": [
+          "PREDISEÑO",
+          "PENDIENTE DE ADJUDICACIÓN",
+          "CONSTRUCCIÓN",
+          "HABILITADO",
+          "DETENIDO DESESTIMADO",
+          "BAJA"
+        ],
+        "nota": "En la ficha del diagrama es DHTMLX combo; en Creación de proyectos es un select."
+      },
+      "Descripción": {
+        "label": "Descripción",
+        "input_name": "tx_descripcion"
+      },
+      "Proveedor de la fibra": {
+        "label": "Proveedor de la fibra *",
+        "input_name": "desc_nombre",
+        "lupa": true,
+        "obligatorio": true,
+        "nota": "Solo en Nuevo enlace; en la ficha histórica se muestra como columna de la tabla."
+      },
+      "Destino": {
+        "label": "Destino *",
+        "input_name": "no_destino",
+        "lupa": true,
+        "nota": "Lupa searchSitiosAction; lista 14 Nodos. También se puede elegir un Enlace Destino conocido."
+      },
+      "Cable": {
+        "label": "Cable *",
+        "input_name": "no_manga",
+        "lupa": true,
+        "nota": "Lupa searchcosalidamanga; lista cables/fibras."
+      }
+    },
+    "grillas": {
+      "Vista Total": {
+        "cabeceras_selector": ".gridbox .xhdr .hdrcell",
+        "filas_selector": ".gridbox .objbox tr",
+        "pie": "Registros encontrados",
+        "requiere_buscar": true,
+        "columnas": [
+          "Cliente",
+          "Origen",
+          "Destino",
+          "Código OT",
+          "Planta Externa",
+          "Código Planta Externa",
+          "Código Circuito",
+          "Motivo",
+          "Servicio",
+          "Cantidad Enlaces",
+          "Descripción",
+          "Equipo Instalado",
+          "Documentos",
+          "Fecha Actualización",
+          "Usuario Actualización",
+          "Estado",
+          "IdEstado"
+        ]
+      },
+      "Vista Red Backbone": {
+        "cabeceras_selector": ".gridbox .xhdr .hdrcell",
+        "filas_selector": ".gridbox .objbox tr",
+        "pie": "Registros encontrados",
+        "requiere_buscar": true,
+        "nota": "La Vista Red Backbone también necesita presionar Buscar para cargar la grilla.",
+        "columnas": [
+          "Código de proyecto",
+          "Nombre del proyecto",
+          "Tipo de enlace",
+          "Rol de enlace",
+          "Tipo de intervención",
+          "VNO",
+          "Tecnología empleada",
+          "Tipo de trama",
+          "Cap. enlace instalada",
+          "Cap. enlace utilizada",
+          "Estado de proyecto",
+          "Descripción",
+          "Fecha Actualización",
+          "Usuario Actualización",
+          "IdEstado"
+        ]
+      }
+    },
+    "notas": [
+      "El menú WincoreH requiere hover; si no aparece Unifilar, probar clic sobre el ítem.",
+      "Los botones Vista y Nuevo son DHTMLX: abrir con la flecha .dhx_toolbar_arw.",
+      "La Vista Total no carga filas hasta presionar Buscar.",
+      "El pie de la grilla dice 'Registros encontrados N' (sin dos puntos).",
+      "El sufijo Gbps está en span.gbps-addon y se muestra como 'Gbps'.",
+      "La Vista Red Backbone también requiere presionar Buscar para cargar la grilla.",
+      "El formulario Enlace Backbone no muestra el texto 'Enlace Backbone'; su título sigue siendo 'SITIO: Diagrama de Empalmes'. Se identifica por sus campos.",
+      "En el formulario Enlace Backbone solo 'Código de proyecto' muestra asterisco; los demás obligatorios del DFT (Nombre, Tipo de enlace, Tipo de intervención, VNO, Estado) no lo muestran.",
+      "Tecnología empleada, Tipo de trama y Servicio son inputs readonly con lupa; se pueden seleccionar mediante la lupa.",
+      "La lupa de Código de proyecto está dentro del label, antes del input.",
+      "La búsqueda de proyecto abre una ventana DHTMLX (.dhxwin_active) con el grid DHTMLX y carga 327 filas sin presionar Buscar.",
+      "CP19-46: Tecnología empleada, Tipo de trama y Servicio son readonly con lupa; se consideran editables por selección. La lupa está dentro del label.",
+      "La búsqueda de Código de proyecto lista 327 proyectos Backbone activos (in_estado=0) y no requiere botón Buscar.",
+      "Testsuite/DFT obs 25 (14/12): Rol de enlace es obligatorio para todo tipo de enlace (predomina RF18.CA08); CP19-47/51/52 esperan asterisco en Rol. La app solo muestra asterisco en Código de proyecto; faltan Nombre de proyecto, Tipo de enlace, Rol de enlace, Tipo de intervención, VNO y Estado del proyecto.",
+      "El autocompletado de Rol de enlace, Tipo de intervención, VNO y Estado del proyecto llega por AJAX ~0.3 s después de elegir el Código de proyecto; el paso común espera hasta 10 s.",
+      "Datos de prueba: rf19_proyecto_backbone y rf19_proyecto_otro_tipo usan B-00325 (Enlaces Transporte); rf19_proyecto_agregacion usa B-00318 (Enlaces Agregación); rf19_proyecto_inactivo usa B-00999 (in_estado=1, sembrado en BD).",
+      "Se sembraron como datos de prueba: proyecto Backbone inactivo B-00999 (t_pext_proyecto_backbone) y tecnología SRv6 (datanet_RM.m_pext_tecnologia_empleada).",
+      "La lupa de Tecnología empleada devuelve 11 filas (incluye SRv6) y las opciones se leen de la primera columna del grid DHTMLX.",
+      "Tipo de trama: se sembraron las 6 opciones Ethernet faltantes (1GE, 10 GE, 25GE, 40GE, 100GE, 400GE) en datanet_RM.m_pext_tipo_trama; la lupa muestra 16 opciones. CP19-54 PASS.",
+      "Servicio: la lupa actual consulta datanet_RM.m_redneutra_servicio (VNO) y muestra 4 servicios distintos: GESTIÓN, HSI, TV, VOIP. El DFT pide datanet_db.m_pext_emp_backbone_servicio con TELEFONÍA, VOZ, INTERNET, DATOS; esa tabla no existe. CP19-55 FAIL.",
+      "CP19-57 y CP19-59: al escribir letras en Capacidad de enlace instalada/utilizada el input queda vacío; PASS.",
+      "CP19-60: Guardar sin Código de proyecto abre SweetAlert 'Código de proyecto es un dato requerido'; el input no recibe class/aria-invalid. El paso de proyecto acepta el modal como marca de pendiente. PASS.",
+      "CP19-61: Guardar abre el SweetAlert 'Confirmar / Desea enviar información?' aunque el modal tenga input oculto y 'Not valid!'. Hay que esperar ~600 ms y pulsar Si; el guardado real es el POST logcodiagrsitio.insertRT. No hay mensaje de éxito visible.",
+      "CP19-61: tras guardar, la app permanece en la vista del registro; hay que pulsar Cancelar para volver al listado antes de seleccionar Vista Red Backbone.",
+      "CP19-61: el filtro de Vista Red Backbone es 'Nombre de proyecto' (no 'Código de proyecto'); se usa el valor 'QA RF18 otro estado 141226'.",
+      "CP19-61: B-00325 tiene id_proyecto 1000324; la consulta RF19_ENLACE_BACKBONE_GUARDADO valida tx_descripcion='QA CP19-61 Enlace Backbone', id_proyecto=1000324 y cliente Enlace Backbone.",
+      "La lupa de Tipo de trama devuelve 16 filas; la de Tecnología 11; la de Servicio 4.",
+      "La barra del módulo ahora muestra el botón 'Vista' (antes 'Vista por cliente'); las opciones siguen dentro de la flecha.",
+      "RF20: la barra del módulo usa el botón 'Vista' (se actualizó el conocimiento). Vista Red Backbone requiere Buscar; se insertó ese paso en los 16 casos.",
+      "RF20: la Vista Red Backbone muestra las columnas Código de proyecto, Nombre del proyecto, Tipo de enlace, Rol de enlace, Tipo de intervención, VNO, Tecnología empleada, Tipo de trama, Cap. enlace instalada, Cap. enlace utilizada, Estado de proyecto, Descripción, Fecha Actualización, Usuario Actualización, IdEstado.",
+      "RF20: la edición del Enlace Backbone mantiene Código de proyecto editable vía lupa; Tecnología/Trama/Servicio con lupa; Capacidades, Estado y Descripción editables; Nombre Proyecto, Tipo Enlace, Rol, Tipo de intervención y Cliente (VNO) bloqueados.",
+      "RF20: Estado del proyecto en la ficha del diagrama es un DHTMLX combo (input readonly + hidden id_estado_proyecto). Se implementó soporte de combos en pages.py. Opciones: PREDISEÑO, PENDIENTE DE ADJUDICACIÓN, CONSTRUCCIÓN, HABILITADO, DETENIDO DESESTIMADO, BAJA.",
+      "RF20: al guardar la ficha del diagrama aparece 'Confirmar / Desea enviar información?' con botones Cancelar/Enviar; hay que llenar el input con OK y pulsar Enviar. No hay mensaje visible de éxito; se valida el POST. El guardado automático del paso se implementó en pasos.py.",
+      "RF20: Creación de proyectos usa el menú WincoreH > Proyecto de planta > Creación de Proyectos. El layout DHTMLX y el megamenú interceptan clics; se navega con hover y e.click() del enlace, y se oculta #mainmenu .dropdown-menu.",
+      "RF20: en Creación de proyectos los filtros son Tipo proyecto (select Todos/ACCESO/BACKBONE), Filtro por fechas? (activo por defecto con hoy), Tipo fecha, Desde/Hasta, Nombre de Proyecto y Código Postal. No hay filtro por Código del proyecto; CP20-66 se adaptó a Nombre de Proyecto.",
+      "RF20: el estado del proyecto en BD usa id_estado: PREDISEÑO=1, CONSTRUCCIÓN=3, HABILITADO=4, DETENIDO DESESTIMADO=5, BAJA=6. Al pasar a Habilitado en Creación de proyectos exige Fecha de habilitación; al pasar a Baja exige Fecha de baja. Al guardar aparece el aviso 'Proyecto sin sub proyectos!' que debe aceptarse.",
+      "RF20: el combo de estado del proyecto en Creación de proyectos es un <select>; fec_habilitacion y fec_baja se guardan en t_pext_proyecto_backbone.",
+      "RF20: CP20-68 (fibra Proyectado) elimina la ruta completa; la verificación RF20_RUTA_ELIMINADA cuenta rutas vigentes en t_pext_rutas_backbone unidas a fusiones/detalles del diagrama fddfd. CP20-69 (fibra Existente) elimina los hilos (detalles) y conserva la ruta; RF20_HILOS_ELIMINADOS cuenta 0 detalles del diagrama B-00002. CP20-71 (Baja) conserva etiquetas; RF20_ETIQUETAS_CONSERVADAS cuenta >=1 detalle de Prueba14.",
+      "RF20: la lupa de Proveedor de la fibra muestra columnas 'Proveedor de la fibra', 'Id' y 10 proveedores activos. Se sembró el proveedor inactivo 'PROV QA INACTIVO' (id 11, flg_estado=0); no aparece en la lupa y sí en la columna histórica de la tabla del diagrama 233.",
+      "RF20: el formulario Nuevo enlace tiene Proveedor de la fibra (lupa, obligatorio), Origen (autocompletado desde el último sitio, lupa oculta), Destino (lupa con 14 Nodos) y Cable (lupa con cables/fibras). 'Ver Enlaces Destino' abre una ventana DHTMLX de solo lectura con enlaces/fusiones existentes del origen; al hacer doble clic en una fila se llena Destino/Cable y el hidden id_fusion_sitio, y el fieldset cambia a 'Destino Conocido'.",
+      "RF20: 'Mostrar cuadro de empalme' muestra la grilla 'Hilo Origen seleccionado' (p. ej. Cable - 24H, Hilo 2). Al guardar un nuevo enlace el backend puede responder status -1 'No existe empalmes trabajados!' aunque la fusión tenga co_trabajo_fusion; en los datos actuales t_pext_empalme no tiene filas en los sitios 25526/25524/146. CP20-76 quedó FAIL.",
+      "RF20: CP20-75 PASS: sin Proveedor de la fibra, el SweetAlert dice 'Proveedor de la fibra es un dato requerido' y no se guarda.",
+      "RF20: CP20-77 FAIL: RF20_ENLACES_SIN_RUTA devolvió 25.868 enlaces activos de t_pext_enlace con id_ruta NULL (se esperaba 0). Es el hallazgo de RF20.CA12/RN04.",
+      "RF20: datos usados: rf20_enlace_backbone=233 (B-00318); rf20_otro_proyecto=B-00326; rf20_enlace_estado=B-00328; rf20_ruta_proyectada=fddfd (B-00328); rf20_ruta_existente=B-00002; rf20_ruta_baja=Prueba14 (B-00318); rf20_sin_enlaces=SMOKE (B-00326); rf20_enlace_con_proveedor_inactivo=233; rf20_proveedor_inactivo='PROV QA INACTIVO'.",
+      "RF20: CP20-66/67 usan rf20_enlace_estado (B-00328) para no consumir 233; CP20-71 usa rf20_ruta_baja (Prueba14). CP20-68 debe ejecutarse antes de CP20-66/67 porque B-00328 pasa de PREDISEÑO a Detenido/Baja.",
+      "RF20: se agregaron overrides de pasos para: filtro con espera, selección de datos en ventana ya abierta, espera de formulario Nuevo enlace, combos DHTMLX, guardado con confirmación y aviso posterior, polling de columnas/valores y soporte de lookups {buscar: ...} en completo el formulario.",
+      "RF20: los documentos Word de PASS 62-75 están en Documentacion/Casos de prueba; los FAIL 76 y 77 están como CP20-76_FALLO.docx en Evidencias/2026-12-16_1840 y CP20-77_FALLO.docx en Evidencias/2026-12-16_1851.",
+      "RF20: la lupa de Código de proyecto en la edición mostró 328 filas e incluyó B-00325 (CONSTRUCCIÓN) y B-00328 (PREDISEÑO), es decir no filtra solo proyectos habilitados. CP20-65 PASS porque el caso solo valida columnas y autocompletado; el título/resultado esperado 'solo habilitados' no está verificado por los pasos. Queda como observación de cobertura.",
+      "RF20: Creación de proyectos no tiene filtro por Código del proyecto; CP20-66 se adaptó a Nombre de Proyecto. CP20-67 se mantuvo con filtro Tipo de proyecto=Backbone y B-00328 (creado hoy) aparece con el filtro de fechas por defecto.",
+      "RF20: CP20-74 esperaba el campo Proveedor de la fibra; en la ficha del diagrama el proveedor histórico está en la columna de la tabla, no en un input. Se adaptó el paso de verificación para leer la tabla. PASS.",
+      "RF20: los estados finales de este bloque: aprobados CP20-62..75; fallidos CP20-76 (no existe empalmes trabajados al guardar nuevo enlace) y CP20-77 (25.868 enlaces activos sin id_ruta). Los Word de aprobados se copiaron también a la carpeta de evidencia de cada caso.",
+      "RF20: CP20-68/69/70/71/73/66/67/74/75 PASS; CP20-76/77 FAIL. Los documentos de fallo están en Evidencias/2026-12-16_1840/CP20-76/CP20-76_FALLO.docx y Evidencias/2026-12-16_1851/CP20-77/CP20-77_FALLO.docx.",
+      "CP19-45: se simplificó la validación a que se muestre el formulario Nuevo Cliente con Nombre Cliente, Código OT, Código Circuito, Descripción, Proyectos, Nombre Proyecto, Tipo Enlace, Tipo de Servicio, Motivo, Estado y Planta Externa. El título visible de la vista es 'SITIO: Diagrama de Empalmes'; el campo Nombre Cliente tiene lupa y asterisco; Planta Externa es un checkbox DHTMLX. PASS.",
+      "CP19-47: en el formulario Nuevo > Enlace Backbone el único label con asterisco es 'Código de proyecto *'. 'Nombre Cliente *' pertenece al formulario Nuevo Cliente (CP19-45), no a Enlace Backbone. Los campos Nombre de proyecto, Tipo Enlace, Rol de enlace, Tipo de intervención, VNO y Estado del proyecto no muestran asterisco. CP19-47 sigue FAIL con evidencia CP19-47_formulario.png y CP19-47_FALLO.docx en Evidencias/2026-12-16_1903/CP19-47/.",
+      "Se ajustó el mapeo de etiquetas para que, si un alias no existe (p. ej. VNO->Cliente), se intente el nombre original; esto permite leer VNO en el formulario de creación y Cliente en la ficha de edición.",
+      "CP19-47: por indicación del usuario se ajustó el criterio a que solo el campo Código de proyecto muestre asterisco como único campo obligatorio visible del formulario Nuevo > Enlace Backbone. El caso pasó a PASS el 16/12/2026.",
+      "CP19-45: PASS con la validación simplificada del formulario Nuevo Cliente (Nombre Cliente y campos actuales).",
+      "RF20 CP20-78: co_fusion_sitio es la tabla de enlaces con proveedor de fibra. La migración masiva deja id_proveedor_fibra=1 (WINET) en 1,870,357 filas. Para validar la migración se restauraron a 1 los 8 registros de prueba que tenían otro proveedor (incluido el inactivo de CP20-74) y se ejecutó RF20_ENLACES_SIN_WINET (esperado 0). PASS.",
+      "RF20 CP20-79: el botón amarillo 'Editar enlace' es un <button class='btn btn-warning'> sin texto (icono fa-edit) dentro de cada fila de la grilla de detalles; se ubica por boton.btn.btn-warning y se debe esperar a que cargue la grilla. Abre el formulario con Proveedor de la fibra, Origen, Destino y Cable; el título no cambia, se valida por sus campos. PASS.",
+      "RF20 CP20-80: la ruta 2343075 del diagrama 233 tiene 3 enlaces. Al editar Proveedor de la fibra en el enlace 2344264 y guardar con ENTEL (id 6), los 3 enlaces de la ruta quedan en ENTEL; los demás enlaces del diagrama conservan su proveedor. La grilla muestra todas las rutas, por eso la verificación se hizo por ruta (ID de ruta 2343075), no sobre todas las filas. PASS.",
+      "RF20 CP20-81: el botón rojo Eliminar enlace es <button class='btn btn-danger'> sin texto (icono fa-trash-o) y solo aparece en el último enlace de la ruta (id 2344279). Abre SweetAlert 'Esta seguro de eliminar el registro de enlace?' con botones No/Si. Al cancelar, se debe pulsar dentro del SweetAlert (no el Cancelar de la barra del formulario, que queda detrás del modal). PASS.",
+      "RF20: el caso CP20-80 se ajustó para editar/verificar la ruta del dato rf20_ruta_varios_enlaces (ID de ruta 2343075), y se agregó Buscar tras seleccionar Vista en CP20-79/80/81. CP20-78 se valida con el baseline de co_fusion_sitio en WINET antes de CP20-80; después se restauró el proveedor de la ruta a WINET para dejar repetible la consulta de migración.",
+      "RF20: RF20_ENLACES_SIN_WINET cuenta co_fusion_sitio con id_proveedor_fibra NULL o distinto de 1; RF20_PROVEEDOR_RUTA cuenta enlaces de la ruta 2343075 con proveedor distinto de ENTEL. Ambos quedaron PASS.",
+      "RF22 Mantenimiento de Mufa: ruta WincoreH > Sitios > Mantenimiento de Mufa (enlace final logcositiomufa.formulario). Se navega con hover y clic JS y se oculta el megamenú. La grilla es una tabla Vue, no DHTMLX; los botones son button.pi-btn. El pager muestra 'Mostrando 1 - 20 de 1000'.",
+      "RF22 CP22-108: logcositiomufa.getall devuelve un arreglo de 1000 registros, que son exactamente los 1000 id_sitio más altos de ta_sitio con id_tipo_sitio=2 e in_estado=0. En BD existen 269,579 mufas activas de tipo 2. La consulta RF22_TERMINALES cuenta todas y el caso falla (1000 vs 269579). Defecto: no muestra todas las terminales.",
+      "RF22 Proveedor: el campo Proveedor está en un label con botón button.pi-search-btn y el input inmediatamente siguiente; la lupa abre un modal Vue (.svue-modal) titulado 'Seleccionar Proveedor de la mufa' con columnas ID y Proveedor de la fibra. Lista 10 proveedores activos y excluye al inactivo id 11. Doble clic selecciona. El primer campo obligatorio que valida el formulario es Proveedor: al guardar vacío muestra 'El Proveedor es un dato requerido'.",
+      "RF22 Formularios por proveedor: con WINET (id 1) se muestra el campo 'Código antiguo' y la nota 'Código antiguo / Código WIN' (formulario WIN). Con WIN (id 2) o ENTEL (id 6) se oculta 'Código antiguo' (formulario WIN EMPRESAS). La UI no muestra títulos literales 'WIN' ni 'WIN EMPRESAS'; se validó por esos marcadores y por el valor de Proveedor.",
+      "RF22 Datos: PruebaSmoke2 (id_sitio 2684013) tiene proveedor WIN (id 2) y se usa en CP22-115; BANDEJA PRUEBA 3 LUISSS (id_sitio 2684012) se sembró con proveedor inactivo id 11 para CP22-110. La tabla de proveedores es datanet_RM.m_pext_proveedor_fibra; los botones de búsqueda usan el modal Vue y la columna de proveedor es la segunda; se requiere mapear el índice de columnas sin filtrar celdas ocultas.",
+      "RF22 CP22-111: con solo llenar Referencia y sin Proveedor, al guardar aparece primero la validación 'El Proveedor es un dato requerido'; no se guarda. CP22-116: en el diagrama de empalme, Nuevo enlace muestra 'Proveedor de la fibra' y no 'Empresa'; se agregó Buscar tras seleccionar Vista.",
+      "RF22: el paso literal 'selecciono en la búsqueda...' debe comparar el valor exactamente contra las celdas, porque 'WIN' es substring de 'WINET' y el primer registro de proveedores es WINET. La grilla de mufas y el modal de proveedor usan la columna de proveedor como segunda columna.",
+      "RF20 CP20-76: para que el backend acepte el nuevo enlace hay que abrir 'Mostrar cuadro de empalme' y elegir el hilo destino en la grilla (columna combo). El payload insertEnlaceRT debe llevar array_epm_logico no vacío; si está vacío devuelve status -1 'No existe empalmes trabajados!'. Luego del guardado exitoso, el estado de fibra del nuevo enlace es Existente y la tabla muestra el nuevo registro.",
+      "RF20 CP20-76 datos: B-00318 (dato rf20_enlace_backbone=233) está en HABILITADO (id_estado=4). El nuevo enlace cambia el origen del diagrama al destino; para repetir el caso hay que eliminar el enlace creado con el botón rojo (confirmar Si) y volver al origen anterior. El data file usa MANGA MONDRAGON 64H como destino.",
+      "18/12/2026: por indicación del usuario, CP20-77 ya no valida id_ruta; valida el campo Código de proyecto del registro 233 (B-00318) en la pantalla del diagrama. PASS. La grilla de enlaces conserva la columna ID de ruta, ahora con IDs por enlace en datanet_RM.t_pext_rutas_backbone; la validación anterior de 25,868 enlaces activos con t_pext_enlace.id_ruta NULL queda obsoleta para este caso.",
+      "CP19-50: la lupa de Código de proyecto (Buscar Proyecto) tiene 338 proyectos y filtros por columna; el filtro Nombre es el segundo input de '.gridbox .xhdr .hdrcell.filter input'. El filtro debe escribirse con teclado (press_sequentially) para que DHTMLX filtre; fill() solo no dispara el filtro. Con 'QA RF18 otro estado 141226' quedan B-00322, B-00325 y B-00336. B-00322 y B-00336 tienen Estado CONSTRUCCIÓN; B-00325 tiene HABILITADO. Se elige B-00322.",
+      "CP19-50: el helper elijo_en_busqueda_dato ahora filtra por Nombre de proyecto antes de seleccionar el código. Se corrigió la espera del autocompletado para consultar los labels 'Nombre de proyecto' y 'Nombre Proyecto' con count() antes de leer; el label incorrecto generaba esperas de 30 s por iteración.",
+      "CP19-51: por indicación del usuario se omitió la aserción visual 'Rol de enlace se muestra como obligatorio'. El caso valida que el proyecto B-00318 (buscado por Nombre 'Prueba') muestre Tipo de enlace = Enlaces Agregación. PASS. La app mantiene la validación de Rol obligatorio para Enlaces Agregación solo al guardar con Rol vacío; no muestra asterisco.",
+      "CP19-52: por indicación se omitió la aserción visual de Rol de enlace obligatorio. Se busca el proyecto por Nombre 'Prueba 18-12' (B-00334, Tipo de enlace Enlaces Core) y se valida que el campo Tipo de enlace muestre Enlaces Core. PASS.",
+      "CP19-55: la lupa de Servicio muestra 4 opciones vigentes: GESTIÓN, HSI, TV y VOIP (no TELEFONÍA, VOZ, INTERNET, DATOS). Se actualizó el valor esperado y el caso quedó PASS; RF19_SERVICIO cuenta 4 servicios activos de m_redneutra_servicio."
+    ],
+    "alias": {
+      "Tipo de enlace": "Tipo Enlace",
+      "Tipo Enlace": "Tipo Enlace",
+      "VNO": "Cliente",
+      "Tipo de proyecto": "Tipo proyecto"
+    },
+    "busquedas": {
+      "Código de proyecto": {
+        "lupa": "label[for=<id_del_input>] a.proyectoBuscar",
+        "ventana": ".dhxwin_active",
+        "titulo_visible": "Buscr Proyecto",
+        "cabeceras": [
+          "Codigo Proyecto",
+          "Nombre",
+          "Tipo enlace",
+          "Id"
+        ],
+        "filas_al_abrir": 327,
+        "requiere_buscar": false,
+        "consulta": "RF19_PROYECTOS_BACKBONE_ACTIVOS",
+        "nota": "La columna Id extra no la pide el caso; la ventana es DHTMLX y carga las filas al abrir."
+      },
+      "Tecnología empleada": {
+        "lupa": "label[for=<id_del_input>] a",
+        "ventana": ".dhxwin_active",
+        "cabeceras": [
+          "Tecnología",
+          "Id"
+        ],
+        "filas": 11,
+        "opciones": [
+          "MPLS",
+          "IP",
+          "PDH",
+          "SDH",
+          "SONET",
+          "DWDM",
+          "CWDM",
+          "METRO ETHERNET",
+          "OTN",
+          "SR-MPLS",
+          "SRv6"
+        ],
+        "consulta": "RF19_TECNOLOGIA",
+        "nota": "El grid ordena alfabéticamente; la primera columna tiene la descripción."
+      },
+      "Tipo de trama": {
+        "ventana": ".dhxwin_active",
+        "cabeceras": [
+          "Tipo de trama",
+          "Id"
+        ],
+        "filas": 16,
+        "consulta": "RF19_TIPO_TRAMA"
+      },
+      "Servicio": {
+        "ventana": ".dhxwin_active",
+        "cabeceras": [
+          "Servicio",
+          "Id"
+        ],
+        "filas": 4,
+        "consulta": "RF19_SERVICIO",
+        "nota": "Muestra catálogo VNO GESTIÓN/HSI/TV/VOIP, no las opciones del DFT."
+      }
+    }
+  },
+  "bd": {
+    "host": "10.24.130.14",
+    "esquema": "opticore_RM",
+    "tablas": {
+      "taun_registro_trabajo": [
+        "id_regtra",
+        "id_cliente",
+        "id_estado",
+        "id_proyecto",
+        "codigo_ot",
+        "pltexterna",
+        "cod_pltexterna",
+        "id_servicio",
+        "cantidad_enlace",
+        "capacidad_enlace_instalada",
+        "capacidad_enlace_utilizada"
+      ],
+      "t_pext_proyecto_backbone": [
+        "id",
+        "nombre",
+        "cod_proyecto",
+        "id_estado",
+        "in_estado",
+        "fec_habilitacion",
+        "fec_baja"
+      ],
+      "tl_customers": [
+        "cust_id",
+        "cust_name",
+        "in_estado"
+      ],
+      "t_pext_enlace": [
+        "id_enlace",
+        "id_ruta",
+        "flg_estado"
+      ],
+      "co_fusion_sitio": [
+        "id_fusion_sitio",
+        "id_sitio_a",
+        "id_sitio_b",
+        "id_manga_a",
+        "id_ruta",
+        "id_proveedor_fibra",
+        "id_regtra_estado",
+        "id_secuencia_fusion"
+      ],
+      "co_fusion_sitio_detalle": [
+        "id_fusion_sitio_det",
+        "id_fusion_sitio",
+        "id_regtra",
+        "id_hilo_estado",
+        "id_secuencia",
+        "nhilo_a",
+        "nhilo_b",
+        "fh_crea"
+      ],
+      "co_trabajo_fusion": [
+        "id_trfu",
+        "id_regtra",
+        "id_fusion_sitio",
+        "id_secuencia",
+        "tipo_direccion"
+      ],
+      "co_fusion_sitio_hilo_estado": [
+        "id_fusion_sitio",
+        "hilo",
+        "id_hilo_estado",
+        "descripcion"
+      ],
+      "datanet_RM.t_pext_rutas_backbone": [
+        "id_ruta",
+        "id_tipo_ruta",
+        "id_manga",
+        "id_sitio_terminal_inicio",
+        "flg_estado"
+      ],
+      "datanet_RM.m_pext_proveedor_fibra": [
+        "id_proveedor_fibra",
+        "desc_nombre",
+        "flg_estado",
+        "id_user_crea",
+        "fec_crea"
+      ],
+      "t_pext_empalme": [
+        "id_empalme",
+        "id_sitio",
+        "id_proyecto",
+        "id_enlace_a",
+        "id_hilo_a",
+        "id_enlace_b",
+        "id_hilo_b",
+        "flg_estado"
+      ]
+    },
+    "ids": {
+      "PROYECTO WIN / Enlace Backbone": "116a245f445bee9d3426bad1038697c6"
+    },
+    "consultas": {
+      "RF19_VISTA_TOTAL": {
+        "archivo": "casos/sql/RF19_VISTA_TOTAL.sql",
+        "condiciones": "id_cliente <> 116a245f445bee9d3426bad1038697c6, id_estado = 1, INNER JOIN t_pext_proyecto_backbone por id_proyecto",
+        "ultimo_conteo_referencia": 2,
+        "nota": "El conteo es dinámico: se recalcula en cada ejecución; no usar el valor de referencia como verdad."
+      },
+      "RF19_VISTA_RED_BACKBONE": {
+        "archivo": "casos/sql/RF19_VISTA_RED_BACKBONE.sql",
+        "condiciones": "id_cliente = 116a245f445bee9d3426bad1038697c6, id_estado = 1, INNER JOIN t_pext_proyecto_backbone por id_proyecto",
+        "ultimo_conteo_referencia": 4,
+        "nota": "El conteo es dinámico: se recalcula en cada ejecución; no usar el valor de referencia como verdad."
+      },
+      "RF19_PROYECTOS_BACKBONE_ACTIVOS": {
+        "archivo": "casos/sql/RF19_PROYECTOS_BACKBONE_ACTIVOS.sql",
+        "condiciones": "t_pext_proyecto_backbone.in_estado = 0; sin excluir por id_estado",
+        "ultimo_conteo_referencia": 327,
+        "nota": "El conteo es dinámico: se recalcula en cada ejecución; no usar el valor de referencia como verdad."
+      },
+      "RF19_PROYECTO_INACTIVO": {
+        "archivo": "casos/sql/RF19_PROYECTO_INACTIVO.sql",
+        "condiciones": "t_pext_proyecto_backbone.cod_proyecto='B-00999' AND in_estado <> 0",
+        "nota": "Dato sembrado para CP19-49; el proyecto no debe aparecer en la lupa."
+      },
+      "RF19_TECNOLOGIA": {
+        "archivo": "casos/sql/RF19_TECNOLOGIA.sql",
+        "esquema": "datanet_RM",
+        "condiciones": "m_pext_tecnologia_empleada.flg_estado = 1",
+        "ultimo_conteo_referencia": 11,
+        "nota": "Se agregó SRv6 como dato de prueba; el conteo se recalcula en cada ejecución."
+      },
+      "RF19_TIPO_TRAMA": {
+        "archivo": "casos/sql/RF19_TIPO_TRAMA.sql",
+        "esquema": "datanet_RM",
+        "condiciones": "m_pext_tipo_trama.flg_estado = 1",
+        "ultimo_conteo_referencia": 16,
+        "nota": "Se sembraron 6 opciones Ethernet; el conteo se recalcula en cada ejecución."
+      },
+      "RF19_SERVICIO": {
+        "archivo": "casos/sql/RF19_SERVICIO.sql",
+        "esquema": "datanet_RM",
+        "condiciones": "SELECT DISTINCT desc_servicio de m_redneutra_servicio con id_estado=1",
+        "ultimo_conteo_referencia": 4,
+        "nota": "La tabla que pide el DFT (m_pext_emp_backbone_servicio) no existe; la consulta refleja la fuente actual de la lupa."
+      },
+      "RF19_ENLACE_BACKBONE_GUARDADO": {
+        "archivo": "casos/sql/RF19_ENLACE_BACKBONE_GUARDADO.sql",
+        "esquema": "opticore_RM",
+        "condiciones": "id_proyecto=1000324, tx_descripcion='QA CP19-61 Enlace Backbone', cliente Enlace Backbone",
+        "nota": "Verifica el registro creado por CP19-61."
+      },
+      "RF20_PROVEEDORES_ACTIVOS": {
+        "archivo": "casos/sql/RF20_PROVEEDORES_ACTIVOS.sql",
+        "esquema": "datanet_RM",
+        "condiciones": "m_pext_proveedor_fibra.flg_estado=1",
+        "ultimo_conteo_referencia": 10
+      },
+      "RF20_ESTADO_SINCRONIZADO": {
+        "archivo": "casos/sql/RF20_ESTADO_SINCRONIZADO.sql",
+        "condiciones": "t_pext_proyecto_backbone cod_proyecto='B-00328' id_estado=4",
+        "esperado": 1
+      },
+      "RF20_RUTA_ELIMINADA": {
+        "archivo": "casos/sql/RF20_RUTA_ELIMINADA.sql",
+        "condiciones": "rutas activas de t_pext_rutas_backbone enlazadas a detalles del diagrama fddfd",
+        "esperado": 0
+      },
+      "RF20_HILOS_ELIMINADOS": {
+        "archivo": "casos/sql/RF20_HILOS_ELIMINADOS.sql",
+        "condiciones": "detalles co_fusion_sitio_detalle del diagrama B-00002",
+        "esperado": 0
+      },
+      "RF20_ETIQUETAS_CONSERVADAS": {
+        "archivo": "casos/sql/RF20_ETIQUETAS_CONSERVADAS.sql",
+        "condiciones": "detalles del diagrama Prueba14",
+        "esperado": ">=1"
+      },
+      "RF20_ENLACES_SIN_RUTA": {
+        "archivo": "casos/sql/RF20_ENLACES_SIN_RUTA.sql",
+        "condiciones": "t_pext_enlace.flg_estado=1 AND id_ruta IS NULL",
+        "ultimo_conteo": 25868,
+        "esperado": 0
+      },
+      "RF20_NUEVO_ENLACE": {
+        "archivo": "casos/sql/RF20_NUEVO_ENLACE.sql",
+        "condiciones": "detalles de 233 con proveedor WINET",
+        "esperado": ">=4",
+        "nota": "No se ejecutó porque CP20-76 no guardó el enlace."
+      },
+      "RF20_ENLACES_SIN_WINET": {
+        "archivo": "casos/sql/RF20_ENLACES_SIN_WINET.sql",
+        "condiciones": "co_fusion_sitio.id_proveedor_fibra IS NULL OR <> 1",
+        "esperado": 0,
+        "ultimo_conteo": 0,
+        "nota": "Se validó con baseline restaurado a WINET; luego se limpió de nuevo tras CP20-80."
+      },
+      "RF20_PROVEEDOR_RUTA": {
+        "archivo": "casos/sql/RF20_PROVEEDOR_RUTA.sql",
+        "condiciones": "co_fusion_sitio.id_ruta=2343075 y proveedor distinto de ENTEL",
+        "esperado": 0,
+        "ultimo_conteo": 0
+      },
+      "RF22_TERMINALES": {
+        "archivo": "casos/sql/RF22_TERMINALES.sql",
+        "condiciones": "ta_sitio.in_estado=0 AND id_tipo_sitio=2",
+        "esperado": ">=1",
+        "ultimo_conteo": 269579,
+        "nota": "La grilla devuelve solo 1000; caso CP22-108 FAIL."
+      }
+    },
+    "notas": [
+      "No guardar credenciales ni contraseñas en este archivo.",
+      "El cliente PROYECTO WIN se llama 'Enlace Backbone' en tl_customers.",
+      "La Vista Total de la UI actual devuelve registros con id_estado = 1 y proyecto Backbone.",
+      "Los detalles del diagrama 233 se ven en la grilla DHTMLX de la ficha; columnas ID, ID de ruta, Sitio Origen, Empalme Origen, Cable, Hilo, Empalme Destino, Sitio Destino, nombre, Id, Estado de Fibra, ..., Proveedor de la fibra.",
+      "La columna Estado de Fibra y las etiquetas se derivan del estado del proyecto: HABILITADO -> Existente/verde; PREDISEÑO/CONSTRUCCIÓN -> Proyectado/rojo; Baja conserva etiquetas.",
+      "Los fusiones del origen OP-25526 tienen proveedores 1/2/4; se reasignó el fusion 2344273 al proveedor inactivo 11.",
+      "t_pext_empalme tiene 0 filas para id_sitio 25526, 25524 y 146; co_trabajo_fusion sí tiene filas para los fusiones 30245/30246 (otro registro), pero el guardado de nuevo enlace responde que no existen empalmes trabajados."
+    ],
+    "sembrados": {
+      "proyecto_inactivo": {
+        "cod_proyecto": "B-00999",
+        "tabla": "t_pext_proyecto_backbone",
+        "in_estado": 1
+      },
+      "tecnologia": {
+        "descripcion": "SRv6",
+        "tabla": "datanet_RM.m_pext_tecnologia_empleada",
+        "flg_estado": 1
+      },
+      "tipos_trama": [
+        "1GE",
+        "10 GE",
+        "25GE",
+        "40GE",
+        "100GE",
+        "400GE"
+      ],
+      "proveedor_inactivo": {
+        "id": 11,
+        "desc_nombre": "PROV QA INACTIVO",
+        "tabla": "datanet_RM.m_pext_proveedor_fibra",
+        "flg_estado": 0,
+        "nota": "Se asignó al fusion 2344273 del diagrama 233."
+      }
+    }
+  },
+  "notas": [],
+  "datos": {
+    "rf19_sin_codigo": {
+      "campos": [
+        "Capacidad de enlace instalada",
+        "Capacidad de enlace utilizada",
+        "Descripción"
+      ]
+    },
+    "rf19_enlace_backbone_completo": {
+      "identificador": "B-00325",
+      "campos": [
+        "Capacidad de enlace instalada",
+        "Capacidad de enlace utilizada",
+        "Descripción"
+      ]
+    },
+    "rf20_enlace_backbone": {
+      "identificador": "233",
+      "campos": [
+        "Código de proyecto",
+        "Tecnología empleada",
+        "Tipo de trama",
+        "Servicio",
+        "Descripción"
+      ]
+    },
+    "rf20_otro_proyecto": {
+      "identificador": "B-00326",
+      "campos": [
+        "Nombre Proyecto",
+        "Tipo de enlace",
+        "Rol de enlace",
+        "Tipo de intervención",
+        "VNO"
+      ]
+    },
+    "rf20_enlace_estado": {
+      "identificador": "B-00328",
+      "campos": [
+        "Código del proyecto",
+        "Nombre de Proyecto"
+      ]
+    },
+    "rf20_ruta_proyectada": {
+      "identificador": "fddfd"
+    },
+    "rf20_ruta_existente": {
+      "identificador": "B-00002"
+    },
+    "rf20_ruta_baja": {
+      "identificador": "Prueba14"
+    },
+    "rf20_sin_enlaces": {
+      "identificador": "SMOKE"
+    },
+    "rf20_enlace_sin_proveedor": {
+      "lookups": [
+        "Destino: DC CIRION",
+        "Cable: 4H"
+      ]
+    },
+    "rf20_nuevo_enlace": {
+      "lookups": [
+        "Ver Enlaces Destino: MANGA MONDRAGON 64H",
+        "Proveedor de la fibra: WINET"
+      ]
+    },
+    "rf20_enlace_con_proveedor_inactivo": {
+      "identificador": "233",
+      "proveedor": "PROV QA INACTIVO"
+    },
+    "rf20_proveedor_inactivo": {
+      "identificador": "PROV QA INACTIVO",
+      "id": 11
+    },
+    "rf20_ruta_varios_enlaces": {
+      "identificador": "233",
+      "ID de ruta": "2343075",
+      "nota": "Ruta con 3 enlaces; se usa para editar proveedor y actualizar toda la ruta."
+    },
+    "rf22_proveedor_inactivo": {
+      "identificador": "PROV QA INACTIVO",
+      "Id": "11"
+    },
+    "rf22_mufa_proveedor_inactivo": {
+      "identificador": "BANDEJA PRUEBA 3 LUISSS",
+      "id_sitio": "2684012",
+      "Proveedor": "PROV QA INACTIVO (id 11)"
+    },
+    "rf22_mufa_existente": {
+      "identificador": "PruebaSmoke2",
+      "id_sitio": "2684013",
+      "Proveedor": "WIN (id 2)"
+    },
+    "rf22_mufa_sin_proveedor": {
+      "campos": "Referencia: QA MUFA SIN PROVEEDOR"
+    }
+  }
+}

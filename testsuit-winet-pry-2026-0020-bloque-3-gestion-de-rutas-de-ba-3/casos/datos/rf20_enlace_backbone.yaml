@@ -1,0 +1,18 @@
+# Registro Enlace Backbone de prueba (RF-20).
+# Se ubica en la Vista Red Backbone por su descripción; tiene proyecto,
+# tecnología, trama, servicio y rutas con hilos/estado de fibra.
+identificador: "233"
+campos:
+  Código de proyecto: "B-00318"
+  Nombre Proyecto: "Prueba"
+  Tipo de enlace: "Enlaces Agregación"
+  Rol de enlace: "Principal"
+  Tipo de intervención: "Nuevo enlace"
+  VNO: "ENTEL"
+  Tecnología empleada: "OTN"
+  Tipo de trama: "OC-3"
+  Capacidad de enlace instalada: "12.00"
+  Capacidad de enlace utilizada: "12.00"
+  Servicio: "HSI"
+  Estado del proyecto: "HABILITADO"
+  Descripción: "233"

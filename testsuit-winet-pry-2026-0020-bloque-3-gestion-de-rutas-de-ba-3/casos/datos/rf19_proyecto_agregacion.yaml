@@ -1,0 +1,10 @@
+# Proyecto Backbone con Tipo de enlace = Enlaces Agregación.
+# Usado por CP19-51.
+identificador: B-00318
+campos:
+  Nombre de proyecto: "Prueba"
+  Tipo de enlace: "Enlaces Agregación"
+  Rol de enlace: "Principal"
+  Tipo de intervención: "Nuevo enlace"
+  VNO: "ENTEL"
+  Estado del proyecto: "HABILITADO"

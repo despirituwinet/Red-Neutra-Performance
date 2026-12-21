@@ -1,0 +1,6 @@
+# Proveedor de fibra inactivo disponible para el históricо de una mufa.
+identificador: "PROV QA INACTIVO"
+campos:
+  Nombre: "PROV QA INACTIVO"
+  Estado: "Inactivo"
+  Id: "11"

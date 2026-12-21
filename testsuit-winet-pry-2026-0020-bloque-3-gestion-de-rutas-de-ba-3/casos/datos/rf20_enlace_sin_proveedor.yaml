@@ -1,0 +1,7 @@
+# Nuevo enlace con Destino y Cable, pero sin Proveedor de la fibra.
+# Origen se autocompleta desde el último sitio del diagrama.
+campos:
+  Destino:
+    buscar: "DC CIRION"
+  Cable:
+    buscar: "4H"

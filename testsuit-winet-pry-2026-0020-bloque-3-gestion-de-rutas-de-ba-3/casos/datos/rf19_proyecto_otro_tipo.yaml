@@ -1,0 +1,10 @@
+# Proyecto Backbone activo con Tipo de enlace distinto de Enlaces Agregación.
+# Usado por CP19-52. Se localiza en la lupa por el Nombre "Prueba 18-12".
+identificador: B-00334
+campos:
+  Nombre de proyecto: "Prueba 18-12"
+  Tipo de enlace: "Enlaces Core"
+  Rol de enlace: "Principal"
+  Tipo de intervención: "Nuevo enlace"
+  VNO: "GTD"
+  Estado del proyecto: "PREDISEÑO"

@@ -1,0 +1,98 @@
+# Gestión automatizada QA
+
+App web para que los analistas QA pasen de un **DFT** a una **testsuite aprobada** y a la **ejecución automatizada** con Playwright, sin depender de una IA en particular para operar.
+
+```
+Analista ──navegador──▶ Servidor web (FastAPI)            PC del analista (VPN)
+                         · sube DFT, convierte a .md        · runner local
+                         · análisis con API de Claude  ◀──▶ · Playwright + pytest-bdd
+                         · Pairwise, testsuite Excel        · credenciales solo aquí
+                         · aprobación, .feature, cola       · envía solo resultados
+```
+
+## Flujo en la app (5 pasos)
+1. **Cargar el DFT** (.docx, .pdf o .md). Si ya tienes testsuite, usa "Ya tengo la testsuite (.xlsx)".
+2. **Procesando**: carpetas → DFT → `.md` → observaciones (inconsistencias, incongruencias, información incompleta) → Pairwise → casos → Excel.
+3. **Testsuite generada**: descarga del Excel, el `.md` y el informe de observaciones.
+4. **Revisar observaciones y aprobar**: cada respuesta o levantamiento queda con fecha; se puede subir el Excel revisado. Sin aprobación no se automatiza.
+5. **Automatizar casos**: genera un `.feature` por RF, datos `.yaml`, consultas `.sql` y la hoja "Pasos automatización" (columna K Si/No). Filtra por analista (incluye "Sin asignar"), RF o caso, asigna casos y ejecuta. Antes de ejecutar se muestra el aviso de VPN y credenciales.
+
+## Prueba local sin servidor
+Ver [GUIA_PRUEBA_LOCAL.md](GUIA_PRUEBA_LOCAL.md): app y runner en el mismo PC con `iniciar_prueba_local.bat <TuNombre>`. La app lee `.env` solo para las variables del servidor (API key, QA_*).
+
+## Instalación del servidor
+Requisitos: Python 3.11+, `pandoc` (recomendado para .docx).
+```bash
+cp .env .env        # completar en el servidor; no subir a git
+export ANTHROPIC_API_KEY=... # o `ant auth login` en el servidor
+export QA_RUNNER_TOKEN=un-token-compartido
+./iniciar_servidor.sh        # Windows: iniciar_servidor.bat
+```
+Abrir `http://<servidor>:8080`. Analistas en `config/analistas.yaml`.
+Sin API key la app funciona en **modo manual**: descarga un paquete `.md`, se procesa en Claude (o con la skill) y se sube el JSON.
+
+Recomendado: publicar detrás del proxy/SSO de la empresa (la app no tiene login propio) y con HTTPS.
+
+## Runner local (cada analista, con VPN)
+```bat
+git clone / copiar esta carpeta en el PC
+iniciar_runner.bat http://<servidor>:8080 Percy
+```
+El runner pide al iniciar la URL de la app, usuario/clave y datos de BD (o los toma de variables de entorno). **No se guardan ni se envían al servidor.** Queda esperando los trabajos que el analista lanza desde la web, ejecuta y devuelve al servidor solo el resultado de cada caso (estado, pasos, causa), que actualiza el Excel.
+
+**Evidencias (decidido 11-dic): se quedan solo en el PC del analista**, en `<carpeta del runner>/evidencias/<proyecto>/<AAAA-MM-DD_HHMM>/<caso>/` (capturas por paso, textos de BD, trace de los fallos y reporte HTML). La columna Evidencia del Excel indica en qué PC y carpeta están. Subirlas a GitHub será una mejora posterior.
+
+Si el servidor algún día tiene red directa a la aplicación, se puede activar `QA_EJECUCION_SERVIDOR=1`; en ese modo las evidencias sí quedan en el servidor.
+
+## Estructura
+```
+app/            servidor web (pipeline, Excel, aprobación, automatización, cola)
+app/static/     interfaz (una sola página)
+qa_core/        biblioteca reutilizable: pasos Gherkin en español, page object genérico, plugin de evidencias, mock de demo
+runner/         runner local y núcleo de ejecución
+config/         analistas
+proyectos/<p>/  Documento, Evidencias, Observaciones, TestSuit, casos/{features,datos,sql}, tests, pasos.py, pages.py (opcional; se genera pages.py.ejemplo)
+.claude/skills/qa-playwright-automation/   reglas del flujo para asistentes de IA
+```
+
+## Reglas que aplica la app
+- Casos "Validar…", Gherkin en español, IDs `CP<RF>-<n>`.
+- Estados PASS / FAIL / PENDIENTE; columna K solo Si/No; Observaciones siempre con fecha.
+- Un error de conexión, credenciales o dato `POR_DEFINIR` deja el caso PENDIENTE con observación, no FAIL.
+- Video apagado por defecto (opción puntual cuando desarrollo lo pide); trace solo si falla; capturas en cada paso.
+- El modo demo ejecuta contra la página simulada y **no** modifica el Excel.
+
+## Datos de prueba y consultas (paso 5)
+Al generar la automatización, cada dato (`casos/datos/*.yaml`) y consulta (`casos/sql/*.sql`) que el DFT no define queda con `POR_DEFINIR`. En el paso 5, la sección **Datos de prueba y consultas** muestra cada uno con los casos que lo usan:
+- Dato: identificador (texto que ubica el registro en la grilla), consulta opcional que verifica que existe, y campos (etiqueta en pantalla y valor).
+- Consulta: esquema, resultado esperado (`>=1`, `==0`, `==N`), valor para el modo demo y SQL. Solo se aceptan consultas de lectura (SELECT/WITH).
+Un caso con datos o consultas pendientes no se puede seleccionar ni ejecutar (el servidor también lo rechaza), salvo en modo demo. Regenerar la automatización no sobrescribe lo que ya completaron.
+
+## Programar pasos nuevos
+Ver la hoja "Pasos automatización" (frases "Nuevo: por programar") y la skill (`.claude/skills/qa-playwright-automation/SKILL.md`, sección "Programar un paso nuevo"). Después, "Regenerar automatización".
+
+## Conocimiento reutilizable por proyecto
+Cada proyecto puede guardar en `casos/conocimiento.json` lo que ya se descubrió: selectores, alias, particularidades del menú, tablas/columnas e IDs de BD. La utilidad `qa_core.conocimiento.Conocimiento` lo lee y escribe:
+
+```python
+from qa_core.conocimiento import Conocimiento
+
+k = Conocimiento(settings.proyecto_dir)
+boton = k.obtener("web.controles.Vista.boton", "Vista por cliente")
+k.recordar("web.controles.Vista.boton", "Vista por cliente")
+k.guardar()
+```
+
+Al iniciar un caso o una sesión de automatización se intenta primero el conocimiento guardado; solo si no está o falla se explora la web/BD, y lo descubierto se agrega al archivo. El archivo se incluye en el paquete del runner porque vive bajo `casos/`. **No guardar allí credenciales, cookies, tokens ni resultados dinámicos como verdad** (conteos, PASS/FAIL): esos se calculan en cada ejecución.
+
+## Primera corrida contra el ambiente real
+Los selectores son genéricos (etiquetas visibles, texto de botones). En la primera corrida revisa capturas y trace; si una pantalla no se deja ubicar por su etiqueta, renombra `proyectos/<p>/pages.py.ejemplo` a `pages.py` y sobrescribe solo el método que necesites (por ejemplo `campo` o `VENTANA`). El resto sigue usando la biblioteca común.
+
+## Fichas Word por caso aprobado
+Al terminar un caso en **PASS** y en ambiente real, `qa_core.plugin` genera automáticamente una ficha Word en:
+
+`Documentacion/Casos de prueba/<ID del caso>.docx`
+
+Por ejemplo, `CP19-56.docx`. La ficha toma el escenario, pasos, resultado esperado y referencias de la testsuite (con el `.feature` como respaldo) y muestra el formato de caso de prueba: título, bloque, tabla de campos, pasos y estado PASS. Si un caso deja de estar en PASS, su ficha anterior se elimina. En modo demo no se generan fichas.
+
+Las fichas incluyen el campo **Pasos ejecutados** con ✓/✗ por paso. Para un fallo se puede generar una ficha de evidencia con estado FAIL (el paso fallido se marca en rojo) sin colocarla en la carpeta de aprobados.

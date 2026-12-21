@@ -1,0 +1,88 @@
+{
+  "elementos": [
+    {
+      "tipo": "link",
+      "texto": "WINET v1.4.0 (logo/marca, dispara dropdown de usuario)",
+      "selector": "#mainmenu > li.menu-dropdown.classic-menu-dropdown > a",
+      "iframe": null,
+      "requiere_hover": null
+    },
+    {
+      "tipo": "menu",
+      "texto": "Dropdown de usuario (ul vacío en HTML estático, se llena con items al iniciar sesión)",
+      "selector": "#mainmenu > li.menu-dropdown > ul.dropdown-menu.pull-left",
+      "iframe": null,
+      "requiere_hover": "#mainmenu > li.menu-dropdown.classic-menu-dropdown"
+    },
+    {
+      "tipo": "link",
+      "texto": "Log Out (oculto por defecto, display:none hasta iniciar sesión)",
+      "selector": "#btnlogout",
+      "iframe": null,
+      "requiere_hover": "#mainmenu > li.menu-dropdown.classic-menu-dropdown"
+    },
+    {
+      "tipo": "link",
+      "texto": "Item de menú dinámico por módulo (se genera con id = id_event, p.ej. logprocesousuario.formulario). Patrón general para cualquier opción del menú",
+      "selector": "#mainmenu li.dropdown-submenu ul.dropdown-menu > li > a.nav-link",
+      "iframe": null,
+      "requiere_hover": "#mainmenu li.dropdown-submenu"
+    },
+    {
+      "tipo": "link",
+      "texto": "Item de menú de aplicación (nivel superior dinámico, texto = de_app)",
+      "selector": "#mainmenu > li.menu-dropdown > a[href='#1']",
+      "iframe": null,
+      "requiere_hover": null
+    },
+    {
+      "tipo": "link",
+      "texto": "Item de grupo del menú (nivel intermedio dinámico, texto = de_grp)",
+      "selector": "#mainmenu li.dropdown-submenu > a.nav-link.nav-toggle",
+      "iframe": null,
+      "requiere_hover": "#mainmenu > li.menu-dropdown.classic-menu-dropdown"
+    },
+    {
+      "tipo": "input",
+      "texto": "Correo electrónico (campo generado dinámicamente por DHTMLX Form en windowlogin)",
+      "selector": "input[name='userid']",
+      "iframe": null,
+      "requiere_hover": null
+    },
+    {
+      "tipo": "input",
+      "texto": "Clave secreta (campo password generado dinámicamente por DHTMLX Form)",
+      "selector": "input[name='password']",
+      "iframe": null,
+      "requiere_hover": null
+    },
+    {
+      "tipo": "button",
+      "texto": "Ingresar (botón de login generado dinámicamente en windowlogin)",
+      "selector": "#btn_login",
+      "iframe": null,
+      "requiere_hover": null
+    },
+    {
+      "tipo": "iframe",
+      "texto": "Genesys Cloud (se crea dinámicamente solo si el perfil es user_genesys)",
+      "selector": "iframe[src='https://apps.sae1.pure.cloud']",
+      "iframe": "iframe[src='https://apps.sae1.pure.cloud']",
+      "requiere_hover": null
+    },
+    {
+      "tipo": "button",
+      "texto": "SweetAlert - botón confirmar (diálogo '¿Estás seguro de querer salir?' con confirmButtonText 'Si')",
+      "selector": "button.confirm",
+      "iframe": null,
+      "requiere_hover": null
+    },
+    {
+      "tipo": "button",
+      "texto": "SweetAlert - botón cancelar (cancelButtonText 'No')",
+      "selector": "button.cancel",
+      "iframe": null,
+      "requiere_hover": null
+    }
+  ]
+}

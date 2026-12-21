@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Aplicación demo - Login (MOCK)</title>
+<link rel="stylesheet" href="mock.css"></head>
+<body class="login">
+<div class="mock-banner">DEMO · Página simulada (mock) para probar la automatización. No es la aplicación real.</div>
+<form class="login-box" id="frmLogin" onsubmit="event.preventDefault(); if(usuario.value && clave.value){location.href='main.html'} else {err.hidden=false}">
+  <h2>Aplicación demo</h2>
+  <label for="usuario">Usuario</label><input id="usuario" name="usuario" autocomplete="off">
+  <label for="clave">Clave</label><input id="clave" name="clave" type="password">
+  <p id="err" class="err" hidden>Ingrese usuario y clave</p>
+  <button type="submit" class="btn-green">Ingresar</button>
+</form>
+</body></html>

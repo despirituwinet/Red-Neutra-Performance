@@ -1,0 +1,4 @@
+# Dato de prueba usado por los pasos 'completo el formulario con los datos'.
+# Clave = etiqueta del campo en pantalla; valor = lo que se escribe o selecciona.
+campos:
+  Campo de ejemplo: POR_DEFINIR

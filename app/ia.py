@@ -1,0 +1,175 @@
+"""Análisis del DFT con la API de DeepSeek / OpenAI / Anthropic (o en modo manual)."""
+from __future__ import annotations
+
+import json
+import os
+from typing import Callable
+
+from openai import OpenAI, AuthenticationError, RateLimitError, APIStatusError, APIConnectionError
+from app import prompts, ia_config
+
+TEMPERATURA = float(os.getenv("QA_TEMPERATURA", "0.2"))
+MODELO_ENV = os.getenv("QA_IA_MODELO", "deepseek-chat")
+
+
+class IAError(RuntimeError):
+    pass
+
+
+def _mensaje_limite(error: RateLimitError, proveedor: str) -> str:
+    mensajes = {
+        "credit_balance_exhausted": "El proveedor indica que el saldo de créditos de la API se agotó. Revisa la facturación de la organización de la clave.",
+        "organization_usage_limit_exceeded": "La organización alcanzó su límite de uso de la API. Revisa sus límites de uso.",
+        "organization_spend_limit_exceeded": "La organización alcanzó su límite de gasto de la API. Revisa sus límites de gasto.",
+        "project_spend_limit_exceeded": "El proyecto alcanzó su límite de gasto de la API. Revisa la configuración del proyecto.",
+        "api_key_spend_limit_exceeded": "La clave alcanzó su límite de gasto de la API. Revisa la configuración de esa clave.",
+    }
+    codigo = error.code if isinstance(error.code, str) else ""
+    if codigo in mensajes:
+        return mensajes[codigo]
+    if "insufficient_quota" in (codigo, error.type):
+        return "Cuota insuficiente de la API. Revisa el saldo y los límites del proyecto en la plataforma del proveedor."
+    if codigo in ("rate_limit_exceeded", "slow_down", "files_api_rate_limit_exceeded") or (
+        error.type == "rate_limit_error" or proveedor == "deepseek"
+    ):
+        return "Límite temporal de solicitudes o tokens. Espera un momento y vuelve a probar."
+    return "El proveedor respondió HTTP 429 sin especificar la causa. Revisa la cuota y los límites de solicitudes."
+
+
+def disponible(cfg: dict | None = None) -> tuple[bool, str]:
+    if cfg is None:
+        cfg = ia_config.cargar()
+    if cfg["caducada"]:
+        return False, "Revisa la clave del proveedor activo en el panel de IA"
+    if cfg["api_key"]:
+        return True, f"API key configurada ({cfg['proveedor']})"
+    return False, "No hay API key configurada: se usará el modo manual"
+
+
+def _solicitar_json(cfg: dict, mensajes: list[dict], esquema: dict, limite: int,
+                   log: Callable[[str], None], *, prueba: bool = False) -> dict:
+    proveedor, modelo, api_key = cfg["proveedor"], cfg["modelo"], cfg["api_key"]
+    if not api_key:
+        raise IAError("Pega una API key para conectar este proveedor.")
+    url = ia_config.PROVEEDORES[proveedor]["url_base"]
+    formato = {"type": "json_object"}
+    if proveedor == "anthropic":
+        formato = {"type": "json_schema", "json_schema": {
+            "name": "resultado_qa", "strict": True, "schema": esquema}}
+    opciones = {"max_completion_tokens" if proveedor == "openai" else "max_tokens": limite}
+    if proveedor != "anthropic":
+        opciones["temperature"] = TEMPERATURA
+    if proveedor == "deepseek":
+        opciones["extra_body"] = {"thinking": {"type": "disabled"}}
+    cliente_opts = {"timeout": 20, "max_retries": 0} if prueba else {}
+    try:
+        with OpenAI(api_key=api_key, base_url=url, **cliente_opts) as client:
+            response = client.chat.completions.create(
+                model=modelo, messages=mensajes, response_format=formato, **opciones)
+    except AuthenticationError:
+        if not prueba:
+            ia_config.marcar_caducada(proveedor, api_key)
+        raise IAError("La API rechazó la clave. Verifica la credencial del proveedor.") from None
+    except RateLimitError as e:
+        raise IAError(_mensaje_limite(e, proveedor)) from None
+    except APIStatusError as e:
+        motivo = {400: "Revisa el modelo y su configuración.", 402: "Revisa el saldo del proveedor.",
+                  403: "La clave no tiene permiso para este modelo.",
+                  404: "El modelo elegido no está disponible."}.get(e.status_code, "Intenta de nuevo.")
+        raise IAError(f"El proveedor respondió HTTP {e.status_code}. {motivo}") from None
+    except APIConnectionError:
+        raise IAError("El servidor no pudo conectarse con el proveedor.") from None
+
+    uso = response.usage
+    if uso:
+        log(f"API {proveedor}: {uso.prompt_tokens} tokens de entrada, {uso.completion_tokens} de salida")
+    texto = response.choices[0].message.content if response.choices else None
+    try:
+        resultado = json.loads(texto or "")
+    except json.JSONDecodeError as e:
+        raise IAError("El modelo no devolvió una respuesta JSON válida.") from e
+    if not isinstance(resultado, dict):
+        raise IAError("El modelo no devolvió un objeto JSON.")
+    return resultado
+
+
+def probar_conexion(proveedor: str, modelo: str, api_key: str) -> str:
+    cfg = ia_config.cargar(proveedor)
+    cfg.update(modelo=modelo, api_key=api_key or cfg["api_key"])
+    esquema = {"type": "object", "properties": {"ok": {"type": "boolean"}},
+               "required": ["ok"], "additionalProperties": False}
+    resultado = _solicitar_json(cfg, [{"role": "user", "content": 'Responde únicamente el JSON {"ok":true}.'}],
+                               esquema, 128, lambda _: None, prueba=True)
+    if resultado.get("ok") is not True:
+        raise IAError("El modelo respondió, pero no confirmó la prueba de conexión.")
+    return f"Conexión correcta con {ia_config.PROVEEDORES[proveedor]['nombre']} · {modelo}."
+
+
+def _llamar(md: str, instruccion: str, esquema: dict, log: Callable[[str], None], cfg: dict | None) -> dict:
+    mensajes = [
+        {"role": "system", "content": prompts.SISTEMA},
+        {"role": "user", "content": f"{prompts.DFT_BLOQUE.format(md=md)}\n\n{instruccion}"},
+    ]
+    return _solicitar_json(cfg if cfg is not None else ia_config.cargar(), mensajes, esquema, 16384, log)
+
+
+def analizar(md: str, log, *, cfg: dict | None = None) -> dict:
+    return _llamar(md, prompts.ANALISIS, prompts.ESQUEMA_ANALISIS, log, cfg)
+
+
+def generar_casos(md: str, req: dict, combos: list[dict], observaciones: list[dict],
+                  catalogo: list[str], log, *, cfg: dict | None = None) -> list[dict]:
+    crit = "\n".join(f"- {c['id']}: {c['texto']}" for c in req["criterios"] + req["reglas"]) or "(sin CA/RT)"
+    comb = "\n".join(f"{i+1}. " + "; ".join(f"{k} = {v}" for k, v in c.items())
+                     for i, c in enumerate(combos)) or "(sin factores: generar por CA/RT)"
+    obs = "\n".join(f"- [{o['tipo']}] {o['referencia']}: {o['descripcion']}" for o in observaciones) or "(ninguna)"
+    cat = "\n".join(f"- {p}" for p in catalogo)
+    instr = prompts.CASOS.format(rf=req["rf"], titulo=req["titulo"], criterios=crit, combos=comb,
+                                 observaciones=obs, catalogo=cat)
+    return _llamar(md, instr, prompts.ESQUEMA_CASOS, log, cfg)["casos"]
+
+
+def analizar_html(html: str, log: Callable[[str], None]) -> dict:
+    prompt = f"""Analiza este HTML de una página web y devuelve un JSON con todos los elementos interactivos (links, botones, menús, campos).
+
+Para cada elemento, incluye:
+- tipo: tag o rol (link, button, menuitem, input, select, etc.)
+- texto: texto visible o label
+- selector: selector CSS o XPath de Playwright para encontrarlo (preferible get_by_role o get_by_text, pero puedes usar CSS/XPath)
+- iframe: selector del iframe si está dentro de uno (o null)
+- requiere_hover: selector del elemento padre que hay que hoverear antes (o null)
+
+HTML:
+{html[:200000]}
+
+Devuelve un JSON con la estructura: {{"elementos": [{{"tipo": "...", "texto": "...", "selector": "...", "iframe": null, "requiere_hover": null}}]}}
+"""
+    mensajes = [{"role": "system", "content": "Analiza el HTML. Devuelve solo JSON."},
+                {"role": "user", "content": prompt}]
+    esquema = prompts._obj({"elementos": {"type": "array", "items": prompts._obj({
+        "tipo": {"type": "string"}, "texto": {"type": "string"}, "selector": {"type": "string"},
+        "iframe": {"type": ["string", "null"]}, "requiere_hover": {"type": ["string", "null"]}
+    })}})
+    return _solicitar_json(ia_config.cargar(), mensajes, esquema, 8192, log)
+
+
+def paquete_manual(md: str, catalogo: list[str]) -> str:
+    cat = "\n".join(f"- {p}" for p in catalogo)
+    return f"""# Paquete de análisis del DFT (modo manual)
+
+Pega este archivo completo en ChatGPT/DeepSeek.
+Devuelve **un solo archivo JSON** y súbelo en la app.
+
+## Instrucciones del sistema
+{prompts.SISTEMA}
+
+## Tarea
+1. {prompts.ANALISIS}
+2. Para cada RF, genera casos con estas reglas:
+{prompts.CASOS.format(rf="cada RF", titulo="", criterios="(los del punto 1)", combos="(Pairwise)", observaciones="(las del punto 1)", catalogo=cat)}
+
+## Esquema JSON de la respuesta
+```json
+{json.dumps(prompts.ESQUEMA_MANUAL, ensure_ascii=False, indent=1)}
+{prompts.DFT_BLOQUE.format(md=md)}
+"""

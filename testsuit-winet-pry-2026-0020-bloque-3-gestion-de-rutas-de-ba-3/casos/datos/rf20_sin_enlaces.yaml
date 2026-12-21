@@ -1,0 +1,6 @@
+# Diagrama Enlace Backbone sin rutas ni hilos asociados.
+identificador: "SMOKE"
+campos:
+  Código de proyecto: "B-00326"
+  Estado del proyecto: "HABILITADO"
+  Descripción: "SMOKE"

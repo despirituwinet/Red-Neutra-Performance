@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Gestión automatizada QA</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/app.css?v=descarga-secciones">
+</head>
+<body>
+<header>
+  <div class="top">
+    <span>WIN · QA Automatización</span>
+    <div class="who">
+      <label>Analista
+        <select id="yo"><option value="">Elige tu nombre</option></select>
+      </label>
+      <label>Proyecto
+        <select id="proy"><option value="">+ Nuevo proyecto</option></select>
+      </label>
+      <button type="button" id="dlXlsTop" class="descarga-proyecto">Descargar testsuite (.xlsx)</button>
+    </div>
+  </div>
+  <h1>Gestión automatizada QA</h1>
+  <p>Sube el DFT y la app lo convierte a Markdown, analiza observaciones, aplica Pairwise y genera la testsuite. Luego la apruebas con el analista funcional y automatizas los casos.</p>
+</header>
+<main>
+  <div class="info" id="iaInfo" hidden></div>
+
+  <!-- Panel de IA movido ANTES del paso 1 -->
+  <section class="card" id="iaPanelCard">
+    <div class="lhd">
+      <b>Proveedor de IA (API Key)</b>
+      <span class="sub" id="iaEstado">Cargando estado...</span>
+    </div>
+    <div class="creds" id="iaPanel">
+      <div class="flt">
+        <label>Proveedor
+          <select id="iaProveedor">
+            <option value="deepseek">DeepSeek</option>
+            <option value="openai">ChatGPT (OpenAI)</option>
+            <option value="anthropic">Claude (Anthropic)</option>
+          </select>
+        </label>
+        <label>Modelo
+          <select id="iaModelo"></select>
+        </label>
+        <label class="wide" id="iaEditor" hidden>Nueva API key
+          <input id="iaApiKey" type="password" autocomplete="new-password" spellcheck="false" aria-describedby="iaClaveDetalle">
+        </label>
+      </div>
+      <p class="sub" id="iaClaveDetalle"></p>
+      <p class="sub" id="iaSeleccion" hidden></p>
+      <div class="row" style="margin-top:8px">
+        <button type="button" id="iaModificar" aria-expanded="false" aria-controls="iaEditor" hidden>Modificar API key</button>
+        <button type="button" id="iaProbar" disabled>Probar conexión</button>
+        <button type="button" class="pri" id="iaGuardar" disabled>Conectar IA</button>
+        <button type="button" id="iaBorrar" hidden>Borrar clave</button>
+      </div>
+      <p class="sub" id="iaMsg" role="status" style="margin-top:8px"></p>
+    </div>
+  </section>
+
+  <section class="card" id="c1">
+    <div class="hd"><span class="n">1</span><div><h2>Cargar el DFT</h2><p class="sub">.docx, .pdf o .md · máximo 50 MB</p></div></div>
+    <div class="flt one"><label>Nombre del proyecto<input id="pNom" placeholder="p. ej. WINET-PRY-AAAA-NNNN Bloque N"></label></div>
+
+    <fieldset class="motor">
+      <legend>Motor de análisis del DFT</legend>
+      <label class="chk"><input type="radio" name="motor" value="api" checked> API de IA (usa la API Key configurada arriba)</label>
+      <label class="chk"><input type="radio" name="motor" value="claude_code"> Claude Code local (plan, sin costo de API)</label>
+      <p class="sub" id="motorTxt"></p>
+    </fieldset>
+
+    <label class="drop" id="drop" tabindex="0">
+      <input type="file" id="fi" accept=".docx,.pdf,.md,.txt" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 16V4m0 0-4 4m4-4 4 4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+      <div><b>Arrastra el DFT aquí</b> o haz clic para buscarlo</div>
+    </label>
+    <div class="file" id="fbox" hidden><b id="fname"></b><span id="fsize"></span></div>
+    <div class="row">
+      <button class="pri" id="go" disabled>Generar testsuite</button>
+      <button id="impBtn">Ya tengo la testsuite (.xlsx)</button>
+      <input type="file" id="impFi" accept=".xlsx" hidden>
+    </div>
+    <p class="warn" id="c1err"></p>
+  </section>
+
+  <section class="card off" id="c2">
+    <div class="hd"><span class="n">2</span><div><h2>Procesando</h2><p class="sub" id="stTxt">Esperando archivo</p></div></div>
+    <div class="belt" id="belt"></div>
+    <div class="bar"><i id="pbar"></i></div>
+    <p class="sub" id="pct">0%</p>
+    <div class="log" id="log" aria-live="polite"></div>
+    <div class="manual" id="manual" hidden>
+      <b>Analiza el DFT con Claude Code</b>
+      <p class="sub">Abre Claude Code en la carpeta <code>qa-automation</code> y escribe este comando. La app detecta el resultado sola y continúa con el Pairwise y la testsuite.</p>
+      <div class="row"><code class="cmd" id="ccCmd"></code><button id="ccCopy">Copiar</button></div>
+      <details><summary class="sub">Sin Claude Code (respaldo)</summary>
+        <p class="sub">Descarga el paquete, pégalo en Claude y sube el JSON que te devuelva.</p>
+        <div class="row"><button id="dlPaq">Descargar paquete</button><button id="upJson">Subir JSON del análisis</button><input type="file" id="jsonFi" accept=".json" hidden></div>
+      </details>
+    </div>
+  </section>
+
+  <section class="card off" id="c3">
+    <div class="hd"><span class="n">3</span><div><h2>Testsuite generada</h2><p class="sub">Revisa el resumen y descarga el Excel</p></div><button type="button" class="plg" aria-expanded="true" title="Contraer o desplegar la sección">Contraer ▲</button></div>
+    <div class="res"><div class="xl">XLSX</div><div><b id="tsName" style="overflow-wrap:anywhere"></b><div class="kpi" id="kpi"></div></div></div>
+    <div class="row"><button class="pri" id="dlXls" disabled>Descargar Excel</button><button id="dlMd">Descargar .md</button><button id="dlObs">Observaciones del DFT (.md)</button></div>
+    <table class="stack"><thead><tr><th>Caso</th><th>RF / CA / RN</th><th>Escenario</th><th>Criticidad</th></tr></thead><tbody id="prev"></tbody></table>
+    <p class="note" style="margin-top:10px">Vista previa: el primer caso de cada RF.</p>
+  </section>
+
+  <section class="card off" id="c4">
+    <div class="hd"><span class="n">4</span><div><h2>Revisar observaciones y aprobar testsuite</h2><p class="sub">Cada observación, cambio o levantamiento queda en el campo Observaciones con su fecha</p></div><button type="button" class="plg" aria-expanded="true" title="Contraer o desplegar la sección">Contraer ▲</button></div>
+    <h3 class="h3">Observaciones del DFT</h3>
+    <p class="cnt" id="odCnt"></p>
+    <table class="obs stack"><thead><tr><th>N°</th><th>Observación</th><th>Historial (con fecha)</th><th>Estado</th></tr></thead><tbody id="odTb"></tbody></table>
+    <h3 class="h3" hidden>Observaciones por caso</h3>
+    <p class="cnt" id="ocCnt" hidden></p>
+    <table class="obs stack" id="ocTabla" hidden><thead><tr><th>Caso</th><th>Observaciones (historial con fecha)</th></tr></thead><tbody id="ocTb"></tbody></table>
+    <div class="row"><button id="upRev">Subir testsuite revisada (.xlsx)</button><input type="file" id="revFi" accept=".xlsx" hidden><span class="sub">Si la editaste en Excel con el analista funcional.</span></div>
+    <div class="apv">
+      <b>Aprobación de la testsuite</b>
+      <div class="two">
+        <label>Analista funcional que aprueba<input type="text" id="afn" placeholder="Nombre del analista funcional"></label>
+        <label>Fecha<input type="text" id="afd" readonly></label>
+      </div>
+      <label class="chk" id="openWrap" hidden><input type="checkbox" id="openOk"> <span id="openTxt"></span></label>
+      <div class="row" style="margin-top:0"><button class="pri" id="apr">Aprobar testsuite</button></div>
+      <div class="okbox" id="aprOk"></div>
+    </div>
+  </section>
+
+  <section class="card off" id="c5">
+    <div class="hd"><span class="n">5</span><div><h2>Automatizar casos de prueba</h2><p class="sub">Genera los .feature y ejecuta por analista, RF o caso</p></div></div>
+    <div class="row" style="margin-top:0"><button class="pri" id="gen">Generar automatización</button><span class="sub" id="genTxt"></span></div>
+    <div class="autres" id="autres" hidden></div>
+    <div class="ded" id="ded" hidden>
+      <div class="lhd"><b>Datos de prueba y consultas</b><span class="sub" id="dedTxt"></span></div>
+      <p class="sub">Reemplaza cada POR_DEFINIR por su valor. Un valor vacío significa que el caso deja ese campo sin completar a propósito. Las consultas solo admiten lectura (SELECT). Un caso con datos o consultas pendientes no se puede ejecutar.</p>
+      <div class="row" style="margin-top:6px"><label class="chk"><input type="checkbox" id="dedSolo" checked> Mostrar solo pendientes</label></div>
+      <div id="dedLst"></div>
+    </div>
+    <div class="info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg><span>Para ejecutar contra el entorno real, conecta la <b>VPN</b> y prepara las <b>credenciales de WincoreH y BD</b> en el equipo que hará la ejecución.</span></div>
+    <div class="flt">
+      <label>Analista (Asignado)<select id="fAn"><option value="*">Todos los analistas</option></select></label>
+      <label>Seleccionar RF<select id="fRf"><option value="">Todos los RF</option></select></label>
+      <label class="wide">Buscar caso
+        <div class="srch">
+          <input id="fQ" type="search" placeholder="Escribe parte del nombre o ID, p. ej. Proveedor" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="sug" aria-autocomplete="list">
+          <ul class="sug" id="sug" role="listbox" hidden></ul>
+        </div>
+      </label>
+    </div>
+    <div class="pv" id="pv" aria-live="polite"></div>
+    <p class="hint" id="hint">Aplica un filtro (analista, RF o búsqueda) para ver los casos.</p>
+    <div id="lst" hidden>
+      <div class="lhd"><p class="cnt" id="cnt"></p><button class="lnk" id="clr">Quitar filtros</button></div>
+      <table class="cases stack"><thead><tr><th><input type="checkbox" id="all" aria-label="Marcar todos los casos listados"></th><th>Caso</th><th>Escenario</th><th>RF</th><th>Asignado</th><th>Automatizado<br><select id="fAu" class="fcol" aria-label="Filtrar por Automatizado"><option value="">Todos</option><option>Si</option><option>No</option><option value="pend">Datos pendientes</option></select></th><th>Estado<br><select id="fEs" class="fcol" aria-label="Filtrar por Estado"><option value="">Todos</option></select></th><th>Observaciones</th></tr></thead><tbody id="tb"></tbody></table>
+      <div class="row asg"><label class="sub">Asignar seleccionados a <select id="asgSel"></select></label><button id="asgBtn">Asignar</button></div>
+    </div>
+    <div class="opts">
+      <label class="chk"><input type="checkbox" id="optDemo"> Modo demo (contra la página simulada; no actualiza el Excel)</label>
+      <label class="chk"><input type="checkbox" id="optVideo"> Grabar video (solo si desarrollo lo pide)</label>
+    </div>
+    <div class="creds" id="creds" hidden>
+      <div class="lhd">
+        <b>Credenciales de la aplicación</b>
+        <span class="sub">El navegador las usará al solicitar una ejecución.</span>
+      </div>
+      <div class="flt">
+        <label>URL de la aplicación<input id="cUrl" placeholder="http://servidor:puerto/app/index.php"></label>
+        <label>Usuario<input id="cUser" placeholder="usuario"></label>
+        <label>Contraseña<input id="cPass" type="password" placeholder="contraseña"></label>
+        <label>DB Host<input id="cDbHost" placeholder="servidor BD"></label>
+        <label>DB Puerto<input id="cDbPort" value="3306"></label>
+        <label>DB Usuario<input id="cDbUser" placeholder="usuario BD"></label>
+        <label>DB Contraseña<input id="cDbPass" type="password" placeholder="contraseña BD"></label>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button class="pri" id="saveCreds">Guardar credenciales</button>
+        <button id="clearCreds">Borrar credenciales</button>
+      </div>
+    </div>
+    <div class="row" id="modCredsRow" hidden>
+      <button id="modCreds">Modificar credenciales</button>
+    </div>
+
+    <div class="row">
+      <button class="pri" id="runSel" disabled>Ejecutar seleccionados</button>
+      <button id="runFail" disabled>Re-ejecutar fallidos (regresión)</button>
+      <button id="dlDef">Defectos (.md)</button>
+    </div>
+    <div class="exec" id="exec" hidden>
+      <div class="lhd"><b id="exTit"></b><span class="sub" id="exEst"></span></div>
+      <div class="bar"><i id="exBar"></i></div>
+      <div class="rgrid" id="exRes"></div>
+      <div class="log" id="exLog"></div>
+      <div class="row" id="exLinks"></div>
+    </div>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+
+<dialog id="dlgTestsuite" class="dialogo-descarga" aria-labelledby="tituloTestsuite">
+  <h2 id="tituloTestsuite">Descargar testsuite</h2>
+  <form id="frmTestsuite">
+    <div class="flt one"><label>Proyecto<select id="proyTestsuite" required></select></label></div>
+    <div class="row"><button type="submit" class="pri">Descargar Excel</button><button type="button" id="cancelarTestsuite">Cancelar</button></div>
+  </form>
+</dialog>
+
+<div class="modal" id="mdl" role="dialog" aria-modal="true" aria-labelledby="mdlT">
+  <div class="mbox">
+    <h2 id="mdlT">Antes de iniciar la ejecución</h2>
+    <p style="margin:0">Verifica que tienes:</p>
+    <ul><li>La <b>VPN</b> conectada para el entorno real.</li><li id="mdlCreds">Las credenciales de WincoreH y BD configuradas para la ejecución.</li><li>El <b>runner local</b> abierto con tu nombre (<code id="mdlCmd"></code>).</li></ul>
+    <p class="sub" style="margin:0 0 6px">Sin esto los casos quedan bloqueados por conexión y no se marcan como defecto.</p>
+    <div class="row"><button class="pri" id="mOk">Tengo VPN y credenciales, ejecutar</button><button id="mNo">Cancelar</button></div>
+  </div>
+</div>
+
+<script src="/static/app.js?v=descarga-secciones"></script>
+<script src="/static/ia-panel.js?v=proveedores-diagnostico"></script>
+</body>
+</html>

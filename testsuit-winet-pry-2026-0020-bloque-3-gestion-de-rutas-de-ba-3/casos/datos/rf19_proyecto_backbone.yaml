@@ -1,0 +1,12 @@
+# Proyecto Backbone activo con todos los campos de autocompletado.
+# Usado por CP19-50. Se busca en la lupa por el Nombre de proyecto
+# "QA RF18 otro estado 141226" y se selecciona una de las opciones.
+# Los valores se leen de t_pext_proyecto_backbone y sus catálogos en datanet_RM.
+identificador: B-00322
+campos:
+  Nombre de proyecto: "QA RF18 otro estado 141226"
+  Tipo de enlace: "Enlaces Transporte"
+  Rol de enlace: "Respaldo (Backup)"
+  Tipo de intervención: "Upgrade"
+  VNO: "ENTEL"
+  Estado del proyecto: "CONSTRUCCIÓN"

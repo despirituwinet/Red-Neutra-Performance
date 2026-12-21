@@ -1,0 +1,5 @@
+# Mufa existente con proveedor migrado (WIN).
+identificador: "PruebaSmoke2"
+campos:
+  Proveedor: "WIN"
+  Referencia: "PruebaSmoke2"

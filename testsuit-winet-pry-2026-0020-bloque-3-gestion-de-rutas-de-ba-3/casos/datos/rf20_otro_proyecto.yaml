@@ -1,0 +1,11 @@
+# Proyecto Backbone de reemplazo para CP20-65.
+# Debe aparecer en la lupa de Código de proyecto del formulario de edición.
+identificador: "B-00326"
+campos:
+  Código de proyecto: "B-00326"
+  Nombre Proyecto: "PruebaSmoke"
+  Tipo de enlace: "Enlaces Agregación"
+  Rol de enlace: "Principal"
+  Tipo de intervención: "Nuevo enlace"
+  VNO: "WI-NET TELECOM S.A.C."
+  Estado del proyecto: "HABILITADO"

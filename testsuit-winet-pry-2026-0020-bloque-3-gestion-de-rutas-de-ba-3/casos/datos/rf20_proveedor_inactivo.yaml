@@ -1,0 +1,6 @@
+# Proveedor de fibra inactivo (flg_estado = 0) en datanet_RM.m_pext_proveedor_fibra.
+identificador: "PROV QA INACTIVO"
+campos:
+  Nombre: "PROV QA INACTIVO"
+  Estado: "Inactivo"
+  Id: "11"

@@ -1,0 +1,8 @@
+# Nuevo enlace: se elige un Enlace Destino existente y Proveedor.
+# Tras cada ejecución hay que eliminar el enlace creado (botón rojo) para
+# restaurar el origen del diagrama 233 antes de repetir el caso.
+campos:
+  Ver Enlaces Destino:
+    buscar: "MANGA MONDRAGON 64H"
+  Proveedor de la fibra:
+    buscar: "WINET"

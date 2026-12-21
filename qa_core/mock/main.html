@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Aplicación demo - Registros (MOCK)</title>
+<link rel="stylesheet" href="mock.css"></head>
+<body>
+<div class="mock-banner">DEMO · Página simulada (mock) genérica para probar la biblioteca común. No es la aplicación real.</div>
+<nav class="topbar">
+  <span class="logo">DEMO</span><span class="item active">&#128100; usuario</span>
+  <span class="item">Inicio</span><span class="item">Reportes</span>
+  <span class="item dropdown" id="mnuMant" onclick="sub.hidden=!sub.hidden">Mantenimiento
+    <div class="submenu" id="sub" hidden onclick="event.stopPropagation()">
+      <div class="subtitle">Catálogos</div>
+      <a href="#" id="lnkRegistros" onclick="event.stopPropagation(); sub.hidden=true; mostrar(panel)">Registros</a>
+    </div>
+  </span>
+</nav>
+<section class="panel" id="panel" hidden>
+  <h3>Registros</h3>
+  <div class="actions"><button class="btn-green" id="btnNuevo" onclick="nuevo()">&#10133; Nuevo</button><button class="btn-white">Exportar</button></div>
+  <div class="row">
+    <div><label for="selEstadoF">Estado:</label><select id="selEstadoF"><option>Todos</option><option>Activo</option><option>Inactivo</option></select></div>
+    <div><label for="txtNombreF">Nombre:</label><input id="txtNombreF"></div>
+  </div>
+  <div class="row"><div class="bottom"><button class="btn-green" id="btnBuscar" onclick="buscar()">&#128269; Buscar</button></div></div>
+  <div class="grid"><table id="grid"><thead><tr><th>Código</th><th>Nombre</th><th>Tipo</th><th>Estado</th></tr></thead><tbody></tbody></table></div>
+  <p class="count" id="lblRegistros">Registros encontrados: 0</p>
+</section>
+<section class="panel" id="frm" hidden>
+  <h3>Nuevo registro</h3>
+  <div class="actions"><button class="btn-white" onclick="mostrar(panel)">&#10006; Cancelar</button><button class="btn-green" onclick="guardar()">Guardar</button></div>
+  <fieldset class="box"><legend>DATOS</legend>
+  <div class="row">
+    <div><label for="txtNombre">Nombre <span class="req">*</span></label><input id="txtNombre" required></div>
+    <div><label for="selTipo">Tipo <span class="req">*</span></label><select id="selTipo" required><option value="">-- Seleccionar --</option><option>Tipo A</option><option>Tipo B</option></select></div>
+  </div>
+  <div class="row">
+    <div><label for="selEstado">Estado</label><select id="selEstado"><option>Activo</option><option>Inactivo</option></select></div>
+    <div><label for="txtCodigo">Código</label><input id="txtCodigo" disabled value="(automático)"></div>
+  </div>
+  </fieldset>
+  <p class="err" id="msgErr" hidden>Complete los campos obligatorios</p>
+</section>
+<p class="ok" id="msgOk" hidden>Registro guardado correctamente</p>
+<script>
+const DATOS=[['REG-0001','Registro uno','Tipo A','Activo'],['REG-0002','Registro dos','Tipo B','Activo'],['REG-0003','Registro tres','Tipo A','Inactivo']];
+function mostrar(s){[panel,frm].forEach(x=>x.hidden=x!==s);msgErr.hidden=true}
+function nuevo(){txtNombre.value='';selTipo.value='';selEstado.value='Activo';msgOk.hidden=true;mostrar(frm)}
+function buscar(){
+  const e=selEstadoF.value,n=txtNombreF.value.trim().toLowerCase();
+  const fs=DATOS.filter(d=>(e==='Todos'||d[3]===e)&&(!n||d[1].toLowerCase().includes(n)));
+  grid.querySelector('tbody').innerHTML=fs.map(d=>'<tr>'+d.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('');
+  setTimeout(()=>{lblRegistros.textContent='Registros encontrados: '+fs.length},200);
+}
+function guardar(){
+  if(!txtNombre.value.trim()||!selTipo.value){msgErr.hidden=false;return}
+  DATOS.push(['REG-'+String(DATOS.length+1).padStart(4,'0'),txtNombre.value.trim(),selTipo.value,selEstado.value]);
+  mostrar(panel);msgOk.hidden=false;buscar();
+}
+</script>
+</body></html>

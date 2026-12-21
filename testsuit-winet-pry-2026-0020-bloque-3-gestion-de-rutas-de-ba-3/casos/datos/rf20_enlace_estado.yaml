@@ -1,0 +1,8 @@
+# Proyecto Backbone para validar la sincronización de Estado (RF-20 / RF-18).
+# Es el proyecto creado hoy en la Creación de proyectos; tiene un único
+# diagrama en Vista Red Backbone y un único registro en ese módulo.
+identificador: "B-00328"
+campos:
+  Código del proyecto: "B-00328"
+  Nombre de Proyecto: "PruemaSmoke2"
+  Estado del proyecto: "PREDISEÑO"
