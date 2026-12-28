@@ -52,8 +52,10 @@ class ObsDft(BaseModel):
 @rutas.post("/api/proyectos/{slug}/observacion-dft")
 def observacion_dft(slug: str, o: ObsDft, u: dict = Depends(usuario_actual)):
     p = buscar(slug)
-    linea = testsuite.linea_obs(f"{o.texto.strip()} ({u['nombre']})", "Levantada" if o.estado == "Levantada" else "Seguimiento")
     with lock(slug):
+        antes = next((x["estado"] or "Abierta" for x in testsuite.leer_observaciones_dft(p.testsuite) if x["n"] == o.n), "Abierta")
+        tipo = "Seguimiento" if o.estado == antes else "Levantada" if o.estado == "Levantada" else "Reabierta"
+        linea = testsuite.linea_obs(f"{o.texto.strip()} ({u['nombre']})", tipo)
         testsuite.observacion_dft(p.testsuite, o.n, o.estado, linea)
         storage.sincronizar_archivo(p.testsuite)
     return {"ok": True, "linea": linea}
