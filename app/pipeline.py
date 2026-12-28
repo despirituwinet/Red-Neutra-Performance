@@ -102,8 +102,8 @@ def _procesar(p: Proyecto, archivo: Path):
 
         cfg_ia = ia_config.cargar()
         ok, motivo = ia.disponible(cfg_ia)
-        if p.data.get("motor") == "manual":  # elegido por el usuario: no llama a la API aunque haya clave
-            ok, motivo = False, "Análisis manual con cualquier IA: no se usa la API Key."
+        if p.data.get("motor") in ("manual", "claude_code"):  # elegido por el usuario: no llama a la API aunque haya clave
+            ok, motivo = False, "Análisis sin API: no se usa la API Key."
         if not ok:
             generar_paquete(p, md)
             p.data.update(etapa="esperando_manual", ia_modo="manual")
