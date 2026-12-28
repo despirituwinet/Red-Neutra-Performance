@@ -1,4 +1,5 @@
 """Conversión del DFT (.docx, .pdf, .md, .txt) a Markdown, con imágenes en Documento/media/."""
+import os
 import re
 import shutil
 import subprocess
@@ -16,7 +17,8 @@ def a_markdown(origen: Path, destino_dir: Path) -> Path:
         if origen.resolve() != destino.resolve():
             shutil.copyfile(origen, destino)
     elif ext == ".docx":
-        if shutil.which("pandoc"):
+        # En Render (512 MB) pandoc ocupa más de 400 MB con un DFT grande y la app se reinicia
+        if shutil.which("pandoc") and not os.getenv("RENDER"):
             subprocess.run(["pandoc", str(origen.name), "-t", "gfm", "--wrap=none",
                             "--extract-media=.", "-o", destino.name],
                            cwd=destino_dir, check=True, capture_output=True, timeout=300)
