@@ -11,6 +11,7 @@ import json
 import os
 import shutil
 import threading
+import time
 import uuid
 import zipfile
 from datetime import datetime
@@ -24,6 +25,9 @@ SERVIDOR_EJECUTA = os.getenv("QA_EJECUCION_SERVIDOR", "0") == "1" and not CREDEN
 TRABAJOS: dict[str, dict] = {}
 _CRED_RAM: dict[str, dict] = {}       # credenciales solo en memoria (modo servidor), se borran al terminar
 _tlock = threading.Lock()
+ACTIVOS = ("en_cola", "tomado", "corriendo")
+SIN_CONTACTO_S = 30                   # sin noticias del runner por este tiempo: se da por cerrado
+_CONTACTO: dict[str, float] = {}      # última vez que el runner consultó las órdenes de cada trabajo
 ARCHIVO = WORKSPACE / "_ejecuciones.json"
 
 
@@ -69,11 +73,12 @@ def crear(p: Proyecto, casos: list[str], analista: str, video: bool, demo: bool,
 def siguiente_para(analista: str, runner: str) -> dict | None:
     with _tlock:
         pend = [t for t in TRABAJOS.values() if t["estado"] == "en_cola" and t["modo"] == "runner"
-                and t["analista"] == analista]
+                and t["analista"] == analista and t.get("orden") != "pausar"]
         if not pend:
             return None
         t = sorted(pend, key=lambda x: x["creado"])[0]
         t.update(estado="tomado", tomado_por=runner)
+        _CONTACTO.pop(t["id"], None)
         _persistir()
         # Se devuelve una copia con las credenciales incluidas (no se persisten).
         return {**t, "credenciales": t.get("credenciales") or {}}
@@ -87,11 +92,47 @@ def log(tid: str, linea: str):
             del t["log"][:500]
 
 
+# ------------------------------------------------------------------ pausar, continuar y detener
+class ControlError(ValueError):
+    pass
+
+
+def ordenar(tid: str, accion: str) -> dict:
+    """Orden desde la web. La pausa se aplica al terminar el caso en curso; detener es inmediato."""
+    with _tlock:
+        t = TRABAJOS[tid]
+        if t["estado"] not in ACTIVOS or t.get("orden") == "detener":
+            raise ControlError("La ejecución ya terminó o se está deteniendo")
+        if t["estado"] != "en_cola" and t["modo"] == "runner" and tid not in _CONTACTO:
+            raise ControlError("El runner abierto todavía no responde a los controles. Espera unos segundos; "
+                               "si continúa igual, presiona Ctrl+C en su ventana y vuelve a iniciarlo.")
+        t["orden"] = {"pausar": "pausar", "continuar": "", "detener": "detener"}[accion]
+        sin_runner = t["estado"] == "en_cola" or (
+            t["modo"] == "runner" and time.monotonic() - _CONTACTO.get(tid, 0) > SIN_CONTACTO_S)
+        if accion == "detener" and sin_runner:
+            t.update(estado="detenido", en_pausa=False, fin=datetime.now().isoformat(timespec="seconds"))
+            t.pop("credenciales", None)
+        _persistir()
+        return t
+
+
+def orden_para_runner(tid: str, en_pausa: bool) -> str:
+    t = TRABAJOS[tid]
+    _CONTACTO[tid] = time.monotonic()
+    t["en_pausa"] = en_pausa
+    if t["estado"] == "detenido":
+        return "detener"
+    if t["estado"] == "tomado":
+        t["estado"] = "corriendo"
+    return t.get("orden", "")
+
+
 # ------------------------------------------------------------------ resultados
 def aplicar_resultado(tid: str, r: dict):
     """Actualiza la testsuite apenas llega el resultado de un caso (no en modo demo)."""
     t = TRABAJOS[tid]
-    t["estado"] = "corriendo"
+    if t["estado"] != "detenido":
+        t["estado"] = "corriendo"
     t["resultados"][r["caso"]] = r
     if t["demo"]:
         return
@@ -159,7 +200,7 @@ def finalizar(tid: str, resumen: dict):
     for k in ("evidencias_local", "reporte_local"):
         if resumen.get(k):
             t[k] = str(resumen.pop(k))[:300]
-    t.update(estado="terminado", resumen=resumen, fin=datetime.now().isoformat(timespec="seconds"))
+    t.update(estado="detenido" if resumen.get("detenido") else "terminado", en_pausa=False, resumen=resumen, fin=datetime.now().isoformat(timespec="seconds"))
     _CRED_RAM.pop(tid, None)
     t.pop("credenciales", None)  # ya no se necesitan
     p = Proyecto(t["slug"])
@@ -233,7 +274,7 @@ def _ejecutar_en_servidor(tid: str):
         env["BASE_URL"] = ""
     try:
         resumen = nucleo.ejecutar(p.dir, t["casos"], evid, env, lambda r: aplicar_resultado(tid, r),
-                                  lambda l: log(tid, l))
+                                  lambda l: log(tid, l), control=lambda en_pausa: orden_para_runner(tid, en_pausa))
         if resumen.get("reporte"):
             t["reporte"] = str(Path(resumen["reporte"]).relative_to(p.dir)).replace("\\", "/")
         finalizar(tid, resumen)

@@ -94,6 +94,18 @@ def atender(srv: Servidor, t: dict, trabajo_dir: Path):
              "carpeta_local": str(evid / r["caso"])}
         srv.post(f"/api/runner/{tid}/resultado", r)
 
+    orden = {"v": ""}
+
+    def control(en_pausa: bool) -> str:
+        """Consulta si desde la web pidieron pausar, continuar o detener."""
+        vaciar()
+        try:
+            _, cuerpo = srv.get(f"/api/runner/{tid}/control?en_pausa={int(en_pausa)}")
+            orden["v"] = json.loads(cuerpo).get("orden", "")
+        except Exception:
+            pass  # corte momentáneo: se mantiene la última orden
+        return orden["v"]
+
     env = {"VIDEO_MODE": "on" if t["video"] else "off", "TRACE_MODE": "retain-on-failure",
            "HEADLESS": os.getenv("HEADLESS", "1"), "BROWSER_CHANNEL": os.getenv("BROWSER_CHANNEL", "")}
     if t["demo"]:
@@ -102,7 +114,7 @@ def atender(srv: Servidor, t: dict, trabajo_dir: Path):
         env.update(cred)
         env["QA_EXIGIR_REAL"] = "1"  # sin URL no se ejecuta contra el mock: el caso queda BLOQUEADO con aviso
     importlib.reload(nucleo)  # toma cambios del runner sin tener que reiniciarlo
-    resumen = nucleo.ejecutar(proyecto_dir, t["casos"], evid, env, on_resultado, on_log)
+    resumen = nucleo.ejecutar(proyecto_dir, t["casos"], evid, env, on_resultado, on_log, control=control)
     vaciar()
 
     # 2) copia de las evidencias (capturas, textos de BD, traces, reporte html) en la carpeta Evidencias del proyecto
@@ -119,7 +131,7 @@ def atender(srv: Servidor, t: dict, trabajo_dir: Path):
 
     srv.post(f"/api/runner/{tid}/fin", {**{k: v for k, v in resumen.items() if k != "reporte"},
                                         "evidencias_local": str(evid), "reporte_local": str(resumen.get("reporte", ""))})
-    print(f"■ Terminado: {resumen.get('PASS', 0)} PASS · {resumen.get('FAIL', 0)} FAIL · "
+    print(f"■ {'Detenido' if resumen.get('detenido') else 'Terminado'}: {resumen.get('PASS', 0)} PASS · {resumen.get('FAIL', 0)} FAIL · "
           f"{resumen.get('BLOQUEADO', 0)} bloqueados. Evidencias locales en {evid}")
 
 

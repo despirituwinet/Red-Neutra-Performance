@@ -3,12 +3,13 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
 import threading
 import traceback
 from datetime import datetime
 from pathlib import Path
 
-from app import automatizacion, dft, ia, ia_config, pairwise, storage, testsuite
+from app import anexos, automatizacion, dft, ia, ia_config, pairwise, storage, testsuite, versiones
 from app.estado import Proyecto, analistas
 
 ETAPAS = ["Crear carpetas", "Guardar DFT", "Convertir a .md", "Analizar observaciones",
@@ -43,6 +44,48 @@ def iniciar(p: Proyecto, archivo: Path):
     threading.Thread(target=_procesar, args=(p, archivo), daemon=True).start()
 
 
+def generar_paquete(p: Proyecto, md: str):
+    """Paquete del modo manual: DFT y anexos; en una versión nueva, también la testsuite actual y las diferencias."""
+    cat = [c["patron"] for c in automatizacion.catalogo()]
+    extra = (anexos.bloque(p), anexos.para_adjuntar(p))
+    if versiones.comparando(p):
+        texto = ia.paquete_version(md, cat, versiones.suite_texto(p), versiones.diferencias(p, md),
+                                   versiones.numero(p) + 1, *extra)
+    else:
+        texto = ia.paquete_manual(md, cat, *extra)
+    paquete = p.dir / "Observaciones" / "paquete_analisis_IA.md"
+    paquete.write_text(texto, encoding="utf-8")
+    storage.sincronizar_archivo(paquete)
+
+
+def cambiar_documentos(p: Proyecto, dft_nuevo: tuple[str, bytes] | None, agregar: list[tuple[str, bytes]],
+                       quitar: list[str], analista: str, motor: str):
+    """Nueva versión (si ya hay testsuite) o corrección de los documentos de un análisis sin terminar."""
+    if p.testsuite and not versiones.comparando(p):
+        versiones.abrir(p, analista)
+    doc = p.dir / "Documento"
+    if dft_nuevo:
+        for nombre in {p.data.get("dft"), p.data.get("md")} - {"", None}:
+            (doc / nombre).unlink(missing_ok=True)
+        shutil.rmtree(doc / "media", ignore_errors=True)
+        nombre, datos = dft_nuevo
+        (doc / nombre).write_bytes(datos)
+        storage.sincronizar_archivo(doc / nombre)
+        p.data["dft"] = nombre
+    for aid in quitar:
+        anexos.quitar(p, aid)
+    for nombre, datos in agregar:
+        anexos.guardar(p, nombre, datos, analista)
+    p.data.update(etapa="procesando", motor=motor)
+    p.guardar()
+    iniciar(p, doc / p.data["dft"])
+
+
+def cancelar_version(p: Proyecto):
+    versiones.cancelar(p)
+    PROGRESO.pop(p.slug, None)
+
+
 def _procesar(p: Proyecto, archivo: Path):
     pr = _Prog(p)
     try:
@@ -55,25 +98,31 @@ def _procesar(p: Proyecto, archivo: Path):
         p.guardar()
         storage.sincronizar_archivo(md_path)
         pr.log(f"Markdown generado: {md_path.name} ({len(md):,} caracteres)")
+        anexos.leer_pendientes(p, pr.log)
 
         cfg_ia = ia_config.cargar()
         ok, motivo = ia.disponible(cfg_ia)
+        if p.data.get("motor") == "manual":  # elegido por el usuario: no llama a la API aunque haya clave
+            ok, motivo = False, "Análisis manual con cualquier IA: no se usa la API Key."
         if not ok:
-            cat = [c["patron"] for c in automatizacion.catalogo()]
-            paquete = p.dir / "Observaciones" / "paquete_analisis_IA.md"
-            paquete.write_text(ia.paquete_manual(md, cat), encoding="utf-8")
+            generar_paquete(p, md)
             p.data.update(etapa="esperando_manual", ia_modo="manual")
             p.guardar()
-            storage.sincronizar_archivo(paquete)
             pr.log(motivo)
-            pr.log("Descarga el paquete, procésalo con Claude y sube el JSON resultante.")
+            pr.log("Descarga el paquete, procésalo con la IA que prefieras y sube el JSON resultante.")
             pr.d["estado"] = "manual"
             return
 
         p.data["ia_modo"] = "api"
         nombre_ia = ia_config.PROVEEDORES[cfg_ia["proveedor"]]["nombre"]
         pr.etapa(3, f"Analizando el DFT con {nombre_ia} · {cfg_ia['modelo']}…")
-        analisis = ia.analizar(md, pr.log, cfg=cfg_ia)
+        txt_anexos = anexos.bloque(p)
+        if txt_anexos:
+            pr.log(f"Se incluyen {len(anexos.lista(p))} documentos adicionales ({len(txt_anexos):,} caracteres)")
+        if versiones.comparando(p):
+            _finalizar_version(p, pr, _comparar(p, pr, md, cfg_ia, txt_anexos))
+            return
+        analisis = ia.analizar(md, pr.log, cfg=cfg_ia, anexos=txt_anexos)
         pr.log(f"{len(analisis['requerimientos'])} RF · {len(analisis['observaciones'])} observaciones del DFT")
 
         pr.etapa(4, "Calculando combinaciones Pairwise por RF…")
@@ -84,7 +133,7 @@ def _procesar(p: Proyecto, archivo: Path):
         casos = []
         for req in analisis["requerimientos"]:
             obs = [o for o in analisis["observaciones"] if o["rf"] == req["rf"]]
-            cs = ia.generar_casos(md, req, combos.get(req["rf"], []), obs, cat, pr.log, cfg=cfg_ia)
+            cs = ia.generar_casos(md, req, combos.get(req["rf"], []), obs, cat, pr.log, cfg=cfg_ia, anexos=txt_anexos)
             for c in cs:
                 c["rf"] = req["rf"]
             casos += cs
@@ -101,18 +150,82 @@ def _procesar(p: Proyecto, archivo: Path):
         p.guardar()
 
 
+def _comparar(p: Proyecto, pr: _Prog, md: str, cfg_ia: dict, txt_anexos: str) -> dict:
+    """Con la API: primero qué casos cambian y luego sus pasos, RF por RF."""
+    pr.log(f"Comparando con la testsuite de la v{versiones.numero(p)}…")
+    res = ia.comparar(md, versiones.suite_texto(p), versiones.diferencias(p, md), pr.log, cfg=cfg_ia, anexos=txt_anexos)
+    pr.log(f"{len(res['modificados'])} casos por modificar · {len(res['nuevos'])} nuevos · {len(res['retirados'])} por retirar")
+    por_rf: dict[int, dict] = {}
+    for tipo in ("modificados", "nuevos"):
+        for c in res[tipo]:
+            n = _num_rf(c["rf"] if tipo == "nuevos" else c["id"])
+            por_rf.setdefault(n, {"modificados": [], "nuevos": []})[tipo].append(c)
+    reqs = {_num_rf(r["rf"]): r for r in res["analisis"]["requerimientos"]}
+    cat = [c["patron"] for c in automatizacion.catalogo()]
+    pr.etapa(5, "Escribiendo los casos modificados y nuevos…")
+    listos = {"modificados": [], "nuevos": []}
+    for n, pedido in sorted(por_rf.items()):
+        rf = f"RF-{n:02d}"
+        req = reqs.get(n) or {"rf": rf, "titulo": "", "criterios": [], "reglas": []}
+        cs = ia.generar_cambios(md, req, versiones.suite_texto(p, rf), pedido["modificados"], pedido["nuevos"], cat,
+                                pr.log, cfg=cfg_ia, anexos=txt_anexos)
+        ids = {m["id"] for m in pedido["modificados"]}
+        hechos = [c for c in cs["modificados"] if c["id"] in ids]
+        faltan = ids - {c["id"] for c in hechos}
+        if faltan or len(cs["nuevos"]) < len(pedido["nuevos"]):
+            raise ia.IAError(f"{rf}: la IA no devolvió todos los casos pedidos"
+                             + (f" ({', '.join(sorted(faltan))})" if faltan else "") + ". Vuelve a intentarlo.")
+        listos["modificados"] += hechos
+        listos["nuevos"] += [c | {"rf": req["rf"]} for c in cs["nuevos"]]
+        pr.log(f"{rf}: {len(hechos)} modificados, {len(cs['nuevos'])} nuevos")
+    return res | listos
+
+
+def _finalizar_version(p: Proyecto, pr: _Prog, res: dict):
+    errores = versiones.revisar(p, res)
+    if errores:
+        raise ValueError("; ".join(errores[:10]))
+    pr.etapa(4, "Calculando combinaciones Pairwise de los RF que cambian…")
+    combos = _combos(res["analisis"], pr.log)
+    n = versiones.numero(p) + 1
+    pr.etapa(6, f"Actualizando la testsuite a la v{n}…")
+    cambios = versiones.aplicar(p, res, combos)
+    if res["analisis"]["observaciones"]:
+        _informe_observaciones(p, res["analisis"])
+    cuenta = {t: sum(i["tipo"] == t for i in cambios["items"]) for t in ("modificado", "nuevo", "retirar")}
+    pr.log(f"Testsuite v{n} lista: {cambios['sin_cambios']} sin cambios · {cuenta['modificado']} modificados · "
+           f"{cuenta['nuevo']} nuevos · {cuenta['retirar']} por retirar")
+    pr.d.update(estado="ok", etapa=len(ETAPAS))
+
+
 def importar_manual(p: Proyecto, data: dict):
-    """JSON del modo manual: {analisis, casos[]} (esquema prompts.ESQUEMA_MANUAL)."""
+    """JSON del modo manual: {analisis, casos[]}, o los cambios de una versión (prompts.ESQUEMA_VERSION)."""
+    if versiones.comparando(p):
+        pr = _Prog(p)
+        pr.d["etapa"] = 3
+        pr.log("Comparación importada (modo manual)")
+        try:
+            _finalizar_version(p, pr, data)
+        except Exception as e:
+            pr.log(f"No se pudo importar: {e}")
+            pr.d["estado"] = "manual"
+            raise
+        return
     if "analisis" not in data or "casos" not in data:
         raise ValueError("El JSON debe tener las claves 'analisis' y 'casos'")
     pr = _Prog(p)
     pr.d["etapa"] = 3
     pr.log("Análisis importado (modo manual)")
-    analisis = data["analisis"]
-    pr.etapa(4, "Calculando combinaciones Pairwise por RF…")
-    combos = _combos(analisis, pr.log)
-    pr.etapa(5, f"{len(data['casos'])} casos importados")
-    _finalizar(p, pr, analisis, data["casos"], combos)
+    try:
+        analisis = data["analisis"]
+        pr.etapa(4, "Calculando combinaciones Pairwise por RF…")
+        combos = _combos(analisis, pr.log)
+        pr.etapa(5, f"{len(data['casos'])} casos importados")
+        _finalizar(p, pr, analisis, data["casos"], combos)
+    except Exception as e:
+        pr.log(f"No se pudo importar: {e}")
+        pr.d["estado"] = "manual"   # sigue esperando un JSON correcto
+        raise
 
 
 def _combos(analisis: dict, log) -> dict[str, list[dict]]:
@@ -151,7 +264,7 @@ def _finalizar(p: Proyecto, pr: _Prog, analisis: dict, casos: list[dict], combos
     nombre = re.sub(r'[\\/:*?"<>|]', "-", nombre)
     destino = p.dir / "TestSuit" / nombre
     testsuite.crear(destino, proyecto, analisis, casos, combos, analistas())
-    p.data.update(testsuite=nombre, etapa="generado")
+    p.data.update(testsuite=nombre, etapa="generado", aprobacion=None)
     p.guardar()
     storage.sincronizar_archivo(destino)
     pr.log(f"Testsuite lista: {nombre} · {len(casos)} casos · {len(analisis['observaciones'])} observaciones")

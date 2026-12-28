@@ -105,20 +105,21 @@ def probar_conexion(proveedor: str, modelo: str, api_key: str) -> str:
     return f"Conexión correcta con {ia_config.PROVEEDORES[proveedor]['nombre']} · {modelo}."
 
 
-def _llamar(md: str, instruccion: str, esquema: dict, log: Callable[[str], None], cfg: dict | None) -> dict:
+def _llamar(md: str, instruccion: str, esquema: dict, log: Callable[[str], None], cfg: dict | None,
+            anexos: str = "") -> dict:
     mensajes = [
         {"role": "system", "content": prompts.SISTEMA},
-        {"role": "user", "content": f"{prompts.DFT_BLOQUE.format(md=md)}\n\n{instruccion}"},
+        {"role": "user", "content": f"{prompts.documentos(md, anexos)}\n\n{instruccion}"},
     ]
     return _solicitar_json(cfg if cfg is not None else ia_config.cargar(), mensajes, esquema, 16384, log)
 
 
-def analizar(md: str, log, *, cfg: dict | None = None) -> dict:
-    return _llamar(md, prompts.ANALISIS, prompts.ESQUEMA_ANALISIS, log, cfg)
+def analizar(md: str, log, *, cfg: dict | None = None, anexos: str = "") -> dict:
+    return _llamar(md, prompts.ANALISIS, prompts.ESQUEMA_ANALISIS, log, cfg, anexos)
 
 
 def generar_casos(md: str, req: dict, combos: list[dict], observaciones: list[dict],
-                  catalogo: list[str], log, *, cfg: dict | None = None) -> list[dict]:
+                  catalogo: list[str], log, *, cfg: dict | None = None, anexos: str = "") -> list[dict]:
     crit = "\n".join(f"- {c['id']}: {c['texto']}" for c in req["criterios"] + req["reglas"]) or "(sin CA/RT)"
     comb = "\n".join(f"{i+1}. " + "; ".join(f"{k} = {v}" for k, v in c.items())
                      for i, c in enumerate(combos)) or "(sin factores: generar por CA/RT)"
@@ -126,7 +127,7 @@ def generar_casos(md: str, req: dict, combos: list[dict], observaciones: list[di
     cat = "\n".join(f"- {p}" for p in catalogo)
     instr = prompts.CASOS.format(rf=req["rf"], titulo=req["titulo"], criterios=crit, combos=comb,
                                  observaciones=obs, catalogo=cat)
-    return _llamar(md, instr, prompts.ESQUEMA_CASOS, log, cfg)["casos"]
+    return _llamar(md, instr, prompts.ESQUEMA_CASOS, log, cfg, anexos)["casos"]
 
 
 def analizar_html(html: str, log: Callable[[str], None]) -> dict:
@@ -153,13 +154,20 @@ Devuelve un JSON con la estructura: {{"elementos": [{{"tipo": "...", "texto": ".
     return _solicitar_json(ia_config.cargar(), mensajes, esquema, 8192, log)
 
 
-def paquete_manual(md: str, catalogo: list[str]) -> str:
+def _aviso_adjuntar(adjuntar: list[str] | None) -> str:
+    if not adjuntar:
+        return ""
+    return ("\nAdjunta también estos archivos del proyecto, porque su contenido no está en este texto:\n"
+            + "\n".join(f"- {n}" for n in adjuntar) + "\n")
+
+
+def paquete_manual(md: str, catalogo: list[str], anexos: str = "", adjuntar: list[str] | None = None) -> str:
     cat = "\n".join(f"- {p}" for p in catalogo)
     return f"""# Paquete de análisis del DFT (modo manual)
 
 Pega este archivo completo en ChatGPT/DeepSeek.
 Devuelve **un solo archivo JSON** y súbelo en la app.
-
+{_aviso_adjuntar(adjuntar)}
 ## Instrucciones del sistema
 {prompts.SISTEMA}
 
@@ -171,5 +179,59 @@ Devuelve **un solo archivo JSON** y súbelo en la app.
 ## Esquema JSON de la respuesta
 ```json
 {json.dumps(prompts.ESQUEMA_MANUAL, ensure_ascii=False, indent=1)}
-{prompts.DFT_BLOQUE.format(md=md)}
+```
+
+{prompts.documentos(md, anexos)}
+"""
+
+
+# ------------------------------------------------------------------ nueva versión de la documentación
+def comparar(md: str, suite: str, diferencias: str, log, *, cfg: dict | None = None, anexos: str = "") -> dict:
+    """Qué casos de la testsuite actual cambian con la documentación nueva (sin escribir sus pasos)."""
+    instr = f"{prompts.VERSION_BLOQUE.format(suite=suite, diferencias=diferencias)}\n\n{prompts.COMPARAR_API}"
+    return _llamar(md, instr, prompts.ESQUEMA_COMPARAR, log, cfg, anexos)
+
+
+def generar_cambios(md: str, req: dict, suite: str, modificar: list[dict], nuevos: list[dict], catalogo: list[str],
+                    log, *, cfg: dict | None = None, anexos: str = "") -> dict:
+    """Escribe completos los casos modificados y nuevos de un RF."""
+    lineas = lambda xs: "\n".join(xs) or "(ninguno)"
+    instr = prompts.CAMBIOS.format(
+        rf=req["rf"], titulo=req["titulo"], catalogo=lineas([f"- {c}" for c in catalogo]),
+        criterios=lineas([f"- {c['id']}: {c['texto']}" for c in req["criterios"] + req["reglas"]]),
+        modificar=lineas([f"- {m['id']}: {m['motivo']}" for m in modificar]),
+        nuevos=lineas([f"- {n['escenario']} (motivo: {n['motivo']})" for n in nuevos]))
+    instr = f"<casos_actuales_del_rf>\n{suite}\n</casos_actuales_del_rf>\n\n{instr}"
+    return _llamar(md, instr, prompts.ESQUEMA_CAMBIOS, log, cfg, anexos)
+
+
+def paquete_version(md: str, catalogo: list[str], suite: str, diferencias: str, n: int, anexos: str = "",
+                    adjuntar: list[str] | None = None) -> str:
+    cat = "\n".join(f"- {p}" for p in catalogo)
+    return f"""# Paquete de comparación de la versión v{n} (modo manual)
+
+Pega este archivo completo en la IA que prefieras.
+Devuelve **un solo archivo JSON** con los cambios frente a la v{n - 1} y súbelo en la app.
+{_aviso_adjuntar(adjuntar)}
+## Instrucciones del sistema
+{prompts.SISTEMA}
+
+## Tarea
+{prompts.COMPARAR}
+
+Reglas para escribir los casos modificados y nuevos:
+{prompts.REGLAS_CASO}
+- En los casos modificados conserva los pasos y los nombres de datos y consultas que no cambian.
+
+Catálogo de frases de pasos ya programadas (reutilízalas tal cual, cambiando solo los valores entre comillas):
+{cat}
+
+## Esquema JSON de la respuesta
+```json
+{json.dumps(prompts.ESQUEMA_VERSION, ensure_ascii=False, indent=1)}
+```
+
+{prompts.documentos(md, anexos)}
+
+{prompts.VERSION_BLOQUE.format(suite=suite, diferencias=diferencias)}
 """

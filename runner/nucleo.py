@@ -39,15 +39,20 @@ def comando(proyecto_dir: Path, casos: list[str], reporte: Path) -> list[str]:
 
 
 def ejecutar(proyecto_dir: Path, casos: list[str], evidencias_dir: Path, env_extra: dict,
-             on_resultado, on_log, cancelar: threading.Event | None = None) -> dict:
-    """Corre los casos; on_resultado(dict) por caso; on_log(str) por línea. Devuelve el resumen."""
+             on_resultado, on_log, cancelar: threading.Event | None = None, control=None) -> dict:
+    """Corre los casos; on_resultado(dict) por caso; on_log(str) por línea. Devuelve el resumen.
+
+    control(en_pausa) devuelve la orden vigente de la web: "", "pausar" o "detener".
+    """
     evidencias_dir.mkdir(parents=True, exist_ok=True)
     marca = datetime.now().strftime("%H%M%S")
     jsonl = evidencias_dir / f"resultados_{marca}.jsonl"
     reporte = evidencias_dir / f"reporte_{marca}.html"
+    pausa = proyecto_dir / f".pausa_{marca}"
+    pausa_ok = Path(str(pausa) + ".ok")
     env = {**os.environ, **{k: str(v) for k, v in env_extra.items() if v is not None},
            "QA_PROYECTO_DIR": str(proyecto_dir), "QA_EVIDENCIAS": str(evidencias_dir),
-           "QA_RESULTADOS": str(jsonl), "PYTHONIOENCODING": "utf-8",
+           "QA_RESULTADOS": str(jsonl), "QA_PAUSA": str(pausa), "PYTHONIOENCODING": "utf-8",
            "PYTHONPATH": os.pathsep.join([str(RAIZ), str(proyecto_dir), os.environ.get("PYTHONPATH", "")])}
     cmd = comando(proyecto_dir, casos, reporte)
     on_log("Ejecutando: pytest -m \"" + cmd[cmd.index("-m", 2) + 1][:200] + "\"")
@@ -73,19 +78,33 @@ def ejecutar(proyecto_dir: Path, casos: list[str], evidencias_dir: Path, env_ext
             on_log(linea.rstrip())
     t = threading.Thread(target=lector, daemon=True)
     t.start()
+    detenido = False
     while proc.poll() is None:
         revisar()
-        if cancelar is not None and cancelar.is_set():
-            proc.terminate()
-            on_log("Ejecución cancelada por el usuario")
+        orden = control(pausa_ok.exists()) if control is not None else ""
+        if orden == "detener" or (cancelar is not None and cancelar.is_set()):
+            _terminar(proc)
+            detenido = True
+            on_log("Ejecución detenida por el usuario")
             break
+        if orden == "pausar" and not pausa.exists():
+            pausa.touch()
+            on_log("Pausa solicitada: se detiene al terminar el caso en curso")
+        elif orden != "pausar" and pausa.exists():
+            pausa.unlink(missing_ok=True)
+            on_log("Ejecución reanudada")
         time.sleep(1)
     t.join(timeout=5)
     revisar()
+    pausa.unlink(missing_ok=True)
+    pausa_ok.unlink(missing_ok=True)
+    resumen["detenido"] = detenido
     resumen["codigo_salida"] = proc.returncode
     resumen["reporte"] = str(reporte) if reporte.exists() else ""
     sin_resultado = [c for c in casos if c not in _casos_en(jsonl)]
-    if sin_resultado:
+    if sin_resultado and detenido:
+        on_log(f"Sin ejecutar por la detención: {', '.join(sin_resultado)}")
+    elif sin_resultado:
         on_log(f"Sin resultado (no se encontraron o no se pudieron cargar): {', '.join(sin_resultado)}")
     resumen["sin_resultado"] = sin_resultado
 
@@ -99,6 +118,19 @@ def ejecutar(proyecto_dir: Path, casos: list[str], evidencias_dir: Path, env_ext
         resumen["reporte_playwright"] = str(destino)
 
     return resumen
+
+
+def _terminar(proc: subprocess.Popen):
+    """Cierra pytest y, en Windows, también el navegador que abrió."""
+    if os.name == "nt":
+        subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"], capture_output=True)
+    else:
+        proc.terminate()
+    try:
+        proc.wait(timeout=10)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        proc.wait(timeout=10)
 
 
 def _casos_en(jsonl: Path) -> set:

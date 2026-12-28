@@ -8,6 +8,7 @@ import json
 import os
 import re
 from pathlib import Path
+from typing import Literal
 
 from dotenv import load_dotenv
 load_dotenv()
@@ -18,12 +19,13 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, SecretStr
 from starlette.concurrency import run_in_threadpool
 
-from app import automatizacion, datos_editor, ejecucion, ia, ia_config, pipeline, storage, testsuite
+from app import anexos, automatizacion, datos_editor, ejecucion, ia, ia_config, pipeline, storage, testsuite, versiones
 from app.estado import Proyecto, analistas, hoy, lock
 
 app = FastAPI(title="Gestión automatizada QA")
 STATIC = Path(__file__).parent / "static"
 MAX_MB = 50
+EXT_DFT = (".docx", ".pdf", ".md", ".txt")
 RUNNER_TOKEN = os.getenv("QA_RUNNER_TOKEN", "")
 ejecucion.cargar()
 
@@ -80,14 +82,17 @@ def proyectos():
 
 @app.post("/api/proyectos")
 async def nuevo(nombre: str = Form(...), analista: str = Form(...), archivo: UploadFile = File(...),
-                motor: str = Form("api")):
+                motor: str = Form("api"), adicionales: list[UploadFile] = File(default=[])):
     ext = Path(archivo.filename or "").suffix.lower()
-    if ext not in (".docx", ".pdf", ".md", ".txt"):
+    if ext not in EXT_DFT:
         raise HTTPException(400, "Sube el DFT en .docx, .pdf o .md")
+    subidos = await _leer_anexos(adicionales)   # antes de crear el proyecto, por si alguno no se acepta
     p = Proyecto.crear(nombre.strip() or Path(archivo.filename).stem, analista)
     destino = await _guardar_subida(archivo, p.dir / "Documento" / Path(archivo.filename).name)
     p.data.update(dft=destino.name, etapa="procesando", motor=motor)
     p.guardar()
+    for nombre_anexo, datos in subidos:
+        anexos.guardar(p, nombre_anexo, datos, analista)
     pipeline.iniciar(p, destino)
     return p.resumen()
 
@@ -113,6 +118,126 @@ def proyecto(slug: str):
     return _p(slug).resumen()
 
 
+# ------------------------------------------------------------------ documentos y versiones
+async def _leer_anexos(archivos: list[UploadFile]) -> list[tuple[str, bytes]]:
+    out = []
+    for f in archivos:
+        if not f.filename:
+            continue
+        datos = await f.read()
+        if len(datos) > MAX_MB * 1024 * 1024:
+            raise HTTPException(413, f"{f.filename} supera {MAX_MB} MB")
+        if not datos:
+            raise HTTPException(400, f"{f.filename} está vacío")
+        out.append((f.filename, datos))
+    return out
+
+
+def _documentos(p: Proyecto) -> dict:
+    """Documentación de la versión actual y qué se puede hacer con ella."""
+    etapa, comparando = p.data.get("etapa"), versiones.comparando(p)
+    modo = {"generado": "version", "aprobado": "version", "automatizado": "version",
+            "esperando_manual": "corregir", "error": "corregir"}.get(etapa, "")
+    colgado = etapa == "procesando" and pipeline.progreso(p.slug)["estado"] == "sin_proceso"   # se cerró la app
+    return {"version": versiones.numero(p), "comparando": comparando, "modo": "corregir" if colgado else modo,
+            "puede_cancelar": comparando and (colgado or modo == "corregir"), "etapa": etapa,
+            "dft": p.data.get("dft", ""), "motor": p.data.get("motor") or "api",
+            "fecha": p.data.get("version_fecha") or versiones._fecha(p.data.get("creado", "")),
+            "analista": p.data.get("version_por") or p.data.get("creado_por", ""), "testsuite": p.data.get("testsuite", ""),
+            "anexos": [{k: v for k, v in a.items() if k != "huella"} for a in anexos.lista(p)],
+            "versiones": p.data.get("versiones") or []}
+
+
+@app.get("/api/proyectos/{slug}/documentos")
+def documentos(slug: str):
+    return _documentos(_p(slug))
+
+
+@app.post("/api/proyectos/{slug}/version")
+async def nueva_version(slug: str, analista: str = Form(...), motor: str = Form("api"),
+                        archivo: UploadFile | None = File(default=None),
+                        adicionales: list[UploadFile] = File(default=[]), quitar: list[str] = Form(default=[])):
+    """Sube documentos nuevos o corregidos a un proyecto existente y repite el análisis."""
+    dft_nuevo = None
+    if archivo and archivo.filename:
+        if Path(archivo.filename).suffix.lower() not in EXT_DFT:
+            raise HTTPException(400, "Sube el DFT en .docx, .pdf o .md")
+        dft_nuevo = (anexos.nombre_seguro(archivo.filename), (await _leer_anexos([archivo]))[0][1])
+    subidos = await _leer_anexos(adicionales)
+
+    def aplicar():
+        with lock(slug):
+            p = _p(slug)
+            estado = _documentos(p)
+            if not estado["modo"]:
+                raise HTTPException(409, "Espera a que termine el análisis en curso")
+            if any(t["slug"] == slug and t["estado"] in ("tomado", "corriendo") for t in ejecucion.TRABAJOS.values()):
+                raise HTTPException(409, "Hay una ejecución en curso: espera a que termine o detenla")
+            actual = p.dir / "Documento" / (p.data.get("dft") or "-")
+            storage.bajar(actual)
+            if not dft_nuevo and not actual.exists():
+                raise HTTPException(400, "Este proyecto no tiene DFT: sube uno para comparar")
+            if estado["modo"] == "version":
+                mismo_dft = not dft_nuevo or (actual.exists() and actual.read_bytes() == dft_nuevo[1])
+                huellas = {(a["original"], a["huella"]) for a in anexos.lista(p) if a["id"] not in quitar}
+                if mismo_dft and not quitar and all((anexos.nombre_seguro(n), anexos.huella(d)) in huellas for n, d in subidos):
+                    raise HTTPException(400, "No hay cambios: sube un DFT distinto o cambia los archivos complementarios")
+            try:
+                pipeline.cambiar_documentos(p, dft_nuevo, subidos, quitar, analista, motor)
+            except PermissionError as e:
+                raise HTTPException(423, f"Cierra el archivo {Path(e.filename or '').name}: está abierto en otro programa")
+            return p.resumen()
+    return await run_in_threadpool(aplicar)
+
+
+@app.post("/api/proyectos/{slug}/version/cancelar")
+def cancelar_version(slug: str):
+    p = _p(slug)
+    if not _documentos(p)["puede_cancelar"]:
+        raise HTTPException(409, "No hay una versión en preparación por cancelar")
+    try:
+        pipeline.cancelar_version(p)
+    except PermissionError as e:
+        raise HTTPException(423, f"Cierra el archivo {Path(e.filename or '').name}: está abierto en otro programa")
+    return p.resumen()
+
+
+@app.get("/api/proyectos/{slug}/version/{n}/{tipo}")
+def descargar_version(slug: str, n: int, tipo: Literal["dft", "testsuite"]):
+    p = _p(slug)
+    carpeta = "Documento" if tipo == "dft" else "TestSuit"
+    if n == versiones.numero(p) and not versiones.comparando(p):
+        nombre, f = p.data.get(tipo), p.dir / carpeta
+    else:
+        nombre = next((v.get(tipo) for v in p.data.get("versiones") or [] if v["n"] == n), "")
+        f = p.dir / carpeta / f"v{n}"
+    if not nombre:
+        raise HTTPException(404, "Esa versión no tiene ese archivo")
+    storage.bajar(f / nombre)
+    if not (f / nombre).is_file():
+        raise HTTPException(404, "No se encontró el archivo de esa versión")
+    return FileResponse(f / nombre, filename=f"v{n} - {nombre}")
+
+
+class Decision(BaseModel):
+    caso: str
+    accion: Literal["retirar", "mantener"]
+    analista: str
+
+
+@app.post("/api/proyectos/{slug}/version/decidir")
+def decidir_retiro(slug: str, d: Decision):
+    p = _p(slug)
+    _requiere(p, "generado")
+    try:
+        versiones.decidir(p, d.caso, d.accion, d.analista)
+    except ValueError as e:
+        raise HTTPException(409, str(e))
+    except testsuite.ExcelAbierto as e:
+        raise HTTPException(423, str(e))
+    return p.resumen()
+
+
 @app.get("/api/proyectos/{slug}/progreso")
 def progreso(slug: str):
     _p(slug)
@@ -128,6 +253,8 @@ async def manual(slug: str, archivo: UploadFile = File(...)):
         pipeline.importar_manual(p, data)
     except (ValueError, KeyError, TypeError) as e:
         raise HTTPException(422, f"JSON no válido: {e}")
+    except testsuite.ExcelAbierto as e:
+        raise HTTPException(423, str(e))
     return p.resumen()
 
 
@@ -274,6 +401,9 @@ def aprobar(slug: str, a: Aprobacion):
     abiertas = [o for o in testsuite.leer_observaciones_dft(p.testsuite) if (o.get("estado") or "Abierta") == "Abierta"]
     if abiertas and not a.acepta_abiertas:
         raise HTTPException(409, f"Hay {len(abiertas)} observaciones del DFT abiertas: confírmalo para aprobar")
+    por_decidir = versiones.por_decidir(p)
+    if por_decidir:
+        raise HTTPException(409, f"Decide en la sección 3 si se retiran o se mantienen: {', '.join(por_decidir[:10])}")
     if not a.analista_funcional.strip():
         raise HTTPException(400, "Indica el analista funcional que aprueba")
     nota = a.nota or (f"Aprobada con {len(abiertas)} observaciones abiertas" if abiertas else "Aprobada")
@@ -411,6 +541,21 @@ def trabajo(tid: str, desde: int = 0):
         "log": t["log"][desde:], "log_total": len(t["log"])}
 
 
+class Control(BaseModel):
+    accion: Literal["pausar", "continuar", "detener"]
+
+
+@app.post("/api/ejecuciones/{tid}/control")
+def controlar(tid: str, c: Control):
+    if tid not in ejecucion.TRABAJOS:
+        raise HTTPException(404)
+    try:
+        t = ejecucion.ordenar(tid, c.accion)
+    except ejecucion.ControlError as e:
+        raise HTTPException(409, str(e))
+    return {"estado": t["estado"], "orden": t.get("orden", "")}
+
+
 @app.get("/api/ejecuciones")
 def trabajos(slug: str = ""):
     return [{k: v for k, v in t.items() if k not in ("log", "resultados", "credenciales")}
@@ -545,6 +690,14 @@ def runner_siguiente(analista: str = "", runner: str = "", x_runner_token: str |
 def runner_paquete(slug: str, x_runner_token: str | None = Header(None)):
     _token(x_runner_token)
     return Response(ejecucion.paquete(_p(slug)), media_type="application/zip")
+
+
+@app.get("/api/runner/{tid}/control")
+def runner_control(tid: str, en_pausa: bool = False, x_runner_token: str | None = Header(None)):
+    _token(x_runner_token)
+    if tid not in ejecucion.TRABAJOS:
+        raise HTTPException(404)
+    return {"orden": ejecucion.orden_para_runner(tid, en_pausa)}
 
 
 @app.post("/api/runner/{tid}/log")

@@ -279,3 +279,158 @@ def escribir_pasos(ruta: Path, filas: list[list], automatizado: dict[str, str]):
         if fila[0].value in automatizado:
             fila[10].value = automatizado[fila[0].value]
     _guardar(wb, ruta)
+
+
+# ------------------------------------------------------------------ versiones
+RETIRADOS = "Casos retirados"
+
+
+def ids_retirados(ruta: Path) -> list[str]:
+    wb = openpyxl.load_workbook(ruta, read_only=True)
+    ids = [f[0] for f in wb[RETIRADOS].iter_rows(min_row=2, values_only=True) if f and f[0]] if RETIRADOS in wb.sheetnames else []
+    wb.close()
+    return ids
+
+
+def _agregar_obs(celda, linea: str):
+    celda.value = f"{celda.value}\n{linea}" if celda.value else linea
+
+
+def _ampliar_hoja1(ws):
+    """Listas desplegables y filtro hasta la última fila."""
+    n = max(ws.max_row, 2)
+    for dv in ws.data_validations.dataValidation:
+        col = re.match(r"[A-Z]+", str(dv.sqref))
+        if col:
+            dv.sqref = openpyxl.worksheet.cell_range.MultiCellRange(f"{col[0]}2:{col[0]}{n}")
+    ws.auto_filter.ref = f"A1:N{n}"
+
+
+def aplicar_version(ruta: Path, n: int, res: dict, combos: dict, items: list[dict]):
+    """Actualiza la testsuite a la versión n. Las filas de los casos sin cambios no se tocan."""
+    _respaldo(ruta)
+    wb = openpyxl.load_workbook(ruta)
+    ws = wb["Hoja1"]
+    modificados = {c["id"]: c for c in res["modificados"]}
+    retirar = {c["id"]: c for c in res["retirados"]}
+    for f in ws.iter_rows(min_row=2, max_col=14):
+        caso = f[0].value
+        if caso in retirar:
+            _agregar_obs(f[5], linea_obs(f"Por retirar en la v{n}: {retirar[caso]['motivo']}", "Cambio de versión"))
+        elif caso in modificados:
+            c = modificados[caso]
+            fin = _fecha(f[8].value)
+            previo = f[4].value or "PENDIENTE"
+            _agregar_obs(f[5], linea_obs(f"Modificado en la v{n}: {c['motivo']}. Estado anterior: {previo}"
+                                         + (f" ({fin})" if fin else ""), "Cambio de versión"))
+            if c.get("observacion_dft"):
+                _agregar_obs(f[5], linea_obs(c["observacion_dft"], "Observación DFT"))
+            f[1].value, f[2].value = c["referencias"], c["escenario"]
+            f[3].value = gherkin_texto(c["pasos"], c["resultado_esperado"])
+            f[4].value, f[9].value, f[10].value = "PENDIENTE", c["criticidad"], "No"
+            for i in (7, 8, 11, 12, 13):   # fechas, pasos ejecutados, resultado y evidencia de la versión anterior
+                f[i].value = None
+            _pintar_estado(f[4])
+    while ws.max_row > 1 and ws.cell(ws.max_row, 1).value is None:
+        ws.delete_rows(ws.max_row)
+    for c in res["nuevos"]:
+        obs = [linea_obs(f"Nuevo en la v{n}: {c['motivo']}", "Cambio de versión")]
+        if c.get("observacion_dft"):
+            obs.append(linea_obs(c["observacion_dft"], "Observación DFT"))
+        ws.append([c["id"], c["referencias"], c["escenario"], gherkin_texto(c["pasos"], c["resultado_esperado"]),
+                   "PENDIENTE", "\n".join(obs), "", None, None, c["criticidad"], "No", "", "", ""])
+    _formato_cuerpo(ws)
+    _ampliar_hoja1(ws)
+
+    if "Observaciones DFT" in wb.sheetnames:   # se conservan las anteriores con su historial
+        wo = wb["Observaciones DFT"]
+    else:
+        wo = wb.create_sheet("Observaciones DFT")
+        _cabecera(wo, ["N°", "RF", "Tipo", "Referencia", "Descripción", "Impacto", "Pregunta al analista funcional",
+                       "Estado", "Historial (con fecha)"], [5, 8, 18, 18, 60, 9, 50, 12, 50])
+    ultimo = max([f[0] for f in wo.iter_rows(min_row=2, values_only=True) if isinstance(f[0], int)], default=0)
+    for i, o in enumerate(res["analisis"]["observaciones"], start=ultimo + 1):
+        wo.append([i, o["rf"], o["tipo"], o["referencia"], o["descripcion"], o["impacto"], o["pregunta"],
+                   "Abierta", linea_obs(f"Registrada en el análisis de la v{n}")])
+    _formato_cuerpo(wo)
+
+    if combos and "Pairwise" in wb.sheetnames:
+        wp = wb["Pairwise"]
+        for i in range(wp.max_row, 1, -1):
+            if wp.cell(i, 1).value in combos:
+                wp.delete_rows(i)
+        for rf, filas in combos.items():
+            for i, f in enumerate(filas, start=1):
+                wp.append([rf, i, "; ".join(f"{k} = {v}" for k, v in f.items())])
+        _formato_cuerpo(wp)
+
+    nombre = f"Cambios v{n}"
+    if nombre in wb.sheetnames:
+        del wb[nombre]
+    wc = wb.create_sheet(nombre, index=1)
+    _cabecera(wc, ["Caso", "Cambio", "Motivo", "Estado anterior"], [11, 14, 90, 16])
+    textos = {"modificado": "Modificado", "nuevo": "Nuevo", "retirar": "Por retirar"}
+    for i in items:
+        wc.append([i["caso"], textos[i["tipo"]], i["motivo"], i["estado_anterior"]])
+    _formato_cuerpo(wc)
+    _resumen(wb, {r["rf"]: r["titulo"] for r in res["analisis"]["requerimientos"]}, n,
+             res["analisis"]["proyecto"].get("version_dft", ""))
+    _guardar(wb, ruta)
+
+
+def _resumen(wb, titulos: dict, n: int, version_dft: str = ""):
+    """Rehace la hoja Resumen con los casos vigentes de Hoja1."""
+    anteriores, pie = {}, []
+    if "Resumen" in wb.sheetnames:
+        for f in wb["Resumen"].iter_rows(min_row=2, max_col=2, values_only=True):
+            if re.match(r"RF", str(f[0] or "")):
+                anteriores[f[0]] = f[1]
+            elif f[0] == "Proyecto":
+                pie.append([f[0], f[1]])
+        del wb["Resumen"]
+    titulos = anteriores | titulos
+    filas = [f for f in wb["Hoja1"].iter_rows(min_row=2, max_col=14, values_only=True) if f[0]]
+    num = lambda t: int(m.group()) if (m := re.search(r"\d+", str(t))) else 0
+    por_rf: dict[int, list] = {}
+    for f in filas:
+        por_rf.setdefault(num(f[0]), []).append(f)
+    nombres = {num(rf): (rf, t) for rf, t in titulos.items()}
+    cuenta = lambda cs: [len(cs), sum("Observación DFT" in str(f[5] or "") for f in cs),
+                         *(sum(f[9] == k for f in cs) for k in ("Alta", "Media", "Baja"))]
+    wr = wb.create_sheet("Resumen")
+    _cabecera(wr, ["RF", "Requerimiento", "Casos", "Casos con observación del DFT", "Alta", "Media", "Baja"],
+              [9, 60, 8, 14, 8, 8, 8])
+    for k in sorted({*por_rf, *nombres}):
+        if k in por_rf:
+            wr.append([*nombres.get(k, (f"RF-{k:02d}", "")), *cuenta(por_rf[k])])
+    wr.append(["Total", None, *cuenta(filas)])
+    wr.append([])
+    for f in pie:
+        wr.append(f)
+    wr.append(["DFT", f"Versión {version_dft or n} · testsuite v{n} · actualizada {hoy()}"])
+    _formato_cuerpo(wr)
+
+
+def decidir_retiro(ruta: Path, caso: str, retirar: bool, n: int, motivo: str, analista: str):
+    """Retirar pasa la fila completa a 'Casos retirados'; mantener la deja con la decisión anotada."""
+    wb = openpyxl.load_workbook(ruta)
+    ws = wb["Hoja1"]
+    fila = next((f for f in ws.iter_rows(min_row=2, max_col=14) if f[0].value == caso), None)
+    if fila is None:
+        if retirar:   # ya se quitó al subir una testsuite revisada
+            return
+        raise ValueError(f"{caso} ya no está en la testsuite: no se puede mantener")
+    _respaldo(ruta)
+    if not retirar:
+        _agregar_obs(fila[5], linea_obs(f"Se mantiene en la v{n} ({analista})", "Cambio de versión"))
+    else:
+        if RETIRADOS not in wb.sheetnames:
+            _cabecera(wb.create_sheet(RETIRADOS), COLUMNAS + ["Versión", "Fecha de retiro", "Retirado por", "Motivo"],
+                      ANCHOS + [9, 14, 16, 60])
+        wr = wb[RETIRADOS]
+        wr.append([c.value for c in fila] + [f"v{n}", hoy(), analista, motivo])
+        _formato_cuerpo(wr)
+        ws.delete_rows(fila[0].row)
+        _ampliar_hoja1(ws)
+        _resumen(wb, {}, n)
+    _guardar(wb, ruta)

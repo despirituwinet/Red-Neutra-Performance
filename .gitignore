@@ -10,11 +10,30 @@ config/ia.json
 
 # Datos de proyectos (no subir al repo)
 proyectos/
-testsuit-*/
-datos/
+/testsuit-*/
+/winet-pry-*/
+/dft-*/
+# cualquier otra carpeta de proyecto creada con QA_WORKSPACE=.
+/*/proyecto.json
+/*/Documento/
+/*/Documentacion/
+/*/Evidencias/
+/*/Observaciones/
+/*/TestSuit/
+/*/casos/
+/*/tests/
+/datos/
+_ejecuciones.json
+/analisis-*.json
+/output/
+evidencias/
 *.log
 
 # Binarios grandes
 cloudflared.exe
 ngrok.exe
 ngrok.zip
+
+# Editor
+.idea/
+*.iml

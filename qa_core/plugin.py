@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import base64
 import json
+import os
 import re
 import time
 from datetime import datetime
@@ -232,6 +233,22 @@ def _cerrar(item, settings, fallo: bool):
                     Path(p.video.path()).unlink(missing_ok=True)
             except Exception:
                 pass
+
+
+# ---------------------------------------------------------------- pausa entre casos
+@pytest.hookimpl(tryfirst=True)
+def pytest_runtest_setup(item):
+    """Si la web pidió pausa, espera antes de abrir el siguiente caso (nunca a mitad de uno)."""
+    ruta = os.getenv("QA_PAUSA", "")
+    if not ruta or not Path(ruta).exists():
+        return
+    aviso = Path(ruta + ".ok")   # le dice al runner que la pausa ya es efectiva
+    aviso.touch()
+    try:
+        while Path(ruta).exists():
+            time.sleep(0.5)
+    finally:
+        aviso.unlink(missing_ok=True)
 
 
 # ---------------------------------------------------------------- pasos (pytest-bdd)

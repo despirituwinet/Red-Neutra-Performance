@@ -23,6 +23,16 @@ main{max-width:1040px;margin:-60px auto 48px;padding:0 max(3vw,12px);display:gri
 .drop svg{width:44px;height:44px;color:var(--g2)}
 .file{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;margin-top:14px}
 .file b{display:block;overflow-wrap:anywhere}.file span{font-size:13px;color:var(--mut)}
+.cargas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.cargas .drop{min-height:148px}
+.cargas .file{margin-top:8px;padding:8px 12px}.cargas .file b{flex:1;min-width:0;font-size:14px}.cargas .file span{flex:none}
+@media(max-width:760px){.cargas{grid-template-columns:1fr}}
+#nvPanel{margin-top:18px;padding-top:18px;border-top:1px solid var(--line)}
+#nvTb a{color:var(--g2)}#nvTb td{overflow-wrap:anywhere}
+.cargas .file .pill{font-size:12px}.cargas .file .okp,.cargas .file .pend{color:#16794f}.cargas .file .pend{color:#7a5a00}
+.nvInfo{padding:14px;border:1px solid var(--line);border-radius:12px;font-size:14px}
+.nvInfo ol{display:flex;flex-wrap:wrap;gap:6px 26px;margin:10px 0 0;padding-left:18px}
+#camTb .row{margin-top:6px;gap:6px}#camTb .row button{min-height:34px;padding:0 12px;font-size:13px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:16px}
 button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--g2);background:var(--card);color:var(--g2);cursor:pointer}
 button.pri{background:var(--g);border-color:var(--g);color:#fff}
@@ -131,9 +141,6 @@ mark{background:var(--lime);color:#10201c;border-radius:3px}
 .who select{font:14px Inter,sans-serif;min-height:36px;padding:0 10px;border-radius:8px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);color:#fff;max-width:280px}
 .who option{color:#10201c}
 .who .descarga-proyecto{min-height:36px;padding:0 12px;font-size:13px;border-color:var(--lime);background:var(--lime);color:var(--g)}
-.dialogo-descarga{width:min(480px,calc(100% - 32px));padding:24px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink)}
-.dialogo-descarga::backdrop{background:rgba(0,20,16,.65)}
-.dialogo-descarga .flt{margin:16px 0 0}
 .h3{font:600 16px Inter;margin:18px 0 6px}
 .manual{margin-top:14px;padding:14px;border-radius:12px;background:light-dark(#fff8e6,#2a2412)}
 .manual p{margin:6px 0 0}

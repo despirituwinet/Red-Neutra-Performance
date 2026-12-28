@@ -11,11 +11,20 @@ Analista ──navegador──▶ Servidor web (FastAPI)            PC del anali
 ```
 
 ## Flujo en la app (5 pasos)
-1. **Cargar el DFT** (.docx, .pdf o .md). Si ya tienes testsuite, usa "Ya tengo la testsuite (.xlsx)".
+1. **Cargar el DFT** (.docx, .pdf o .md). Al lado puedes subir los documentos adicionales que necesites (anexos en PDF, Excel, Word, imágenes u otros). Si ya tienes testsuite, usa "Ya tengo la testsuite (.xlsx)".
 2. **Procesando**: carpetas → DFT → `.md` → observaciones (inconsistencias, incongruencias, información incompleta) → Pairwise → casos → Excel.
 3. **Testsuite generada**: descarga del Excel, el `.md` y el informe de observaciones.
 4. **Revisar observaciones y aprobar**: cada respuesta o levantamiento queda con fecha; se puede subir el Excel revisado. Sin aprobación no se automatiza.
 5. **Automatizar casos**: genera un `.feature` por RF, datos `.yaml`, consultas `.sql` y la hoja "Pasos automatización" (columna K Si/No). Filtra por analista (incluye "Sin asignar"), RF o caso, asigna casos y ejecuta. Antes de ejecutar se muestra el aviso de VPN y credenciales.
+
+## Nueva versión de la documentación
+En un proyecto existente, **Subir nueva versión del DFT** acepta un DFT corregido, anexos nuevos o ambos. La v2 parte de la testsuite v1:
+- **Sin cambios:** el caso conserva código, estado, asignación, observaciones y automatización.
+- **Modificado:** conserva código, asignación e historial, y vuelve a PENDIENTE.
+- **Nuevo:** recibe el siguiente código disponible.
+- **Por retirar:** el analista decide si se retira (pasa a la hoja "Casos retirados") o se mantiene. Sin esa decisión no se puede aprobar.
+
+La versión actual está en la raíz de `Documento`, `Observaciones` y `TestSuit`; las anteriores quedan completas en sus subcarpetas `v1`, `v2`…
 
 ## Prueba local sin servidor
 Ver [GUIA_PRUEBA_LOCAL.md](GUIA_PRUEBA_LOCAL.md): app y runner en el mismo PC con `iniciar_prueba_local.bat <TuNombre>`. La app lee `.env` solo para las variables del servidor (API key, QA_*).
@@ -23,7 +32,7 @@ Ver [GUIA_PRUEBA_LOCAL.md](GUIA_PRUEBA_LOCAL.md): app y runner en el mismo PC co
 ## Instalación del servidor
 Requisitos: Python 3.11+, `pandoc` (recomendado para .docx).
 ```bash
-cp .env .env        # completar en el servidor; no subir a git
+touch .env          # completar en el servidor; no subir a git
 export ANTHROPIC_API_KEY=... # o `ant auth login` en el servidor
 export QA_RUNNER_TOKEN=un-token-compartido
 ./iniciar_servidor.sh        # Windows: iniciar_servidor.bat

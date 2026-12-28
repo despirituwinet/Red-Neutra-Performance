@@ -118,4 +118,5 @@ class Proyecto:
         d = self.data
         return {k: d.get(k) for k in ("slug", "nombre", "codigo", "creado", "creado_por", "etapa",
                                       "dft", "testsuite", "ia_modo", "aprobacion")} | {
+            "motor": self.data.get("motor", ""), "version": d.get("version") or 1, "cambios": d.get("cambios"),
             "ejecuciones": d.get("ejecuciones", [])[-10:]}

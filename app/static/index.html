@@ -6,7 +6,7 @@
   <title>Gestión automatizada QA</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/app.css?v=descarga-secciones">
+  <link rel="stylesheet" href="/static/app.css?v=versiones">
 </head>
 <body>
 <header>
@@ -19,7 +19,7 @@
       <label>Proyecto
         <select id="proy"><option value="">+ Nuevo proyecto</option></select>
       </label>
-      <button type="button" id="dlXlsTop" class="descarga-proyecto">Descargar testsuite (.xlsx)</button>
+      <button type="button" id="limpiar" class="descarga-proyecto" title="Vacía el formulario para empezar un proyecto nuevo. No borra los proyectos guardados.">Limpiar</button>
     </div>
   </div>
   <h1>Gestión automatizada QA</h1>
@@ -63,28 +63,77 @@
   </section>
 
   <section class="card" id="c1">
-    <div class="hd"><span class="n">1</span><div><h2>Cargar el DFT</h2><p class="sub">.docx, .pdf o .md · máximo 50 MB</p></div></div>
+    <div class="hd"><span class="n">1</span><div><h2 id="c1Tit">Cargar el DFT</h2><p class="sub" id="c1Sub">.docx, .pdf o .md · máximo 50 MB</p></div></div>
+    <div id="c1Nuevo">
     <div class="flt one"><label>Nombre del proyecto<input id="pNom" placeholder="p. ej. WINET-PRY-AAAA-NNNN Bloque N"></label></div>
 
     <fieldset class="motor">
       <legend>Motor de análisis del DFT</legend>
       <label class="chk"><input type="radio" name="motor" value="api" checked> API de IA (usa la API Key configurada arriba)</label>
       <label class="chk"><input type="radio" name="motor" value="claude_code"> Claude Code local (plan, sin costo de API)</label>
+      <label class="chk"><input type="radio" name="motor" value="manual"> Análisis manual con cualquier IA (sin API key)</label>
       <p class="sub" id="motorTxt"></p>
     </fieldset>
 
+    <div class="cargas">
+    <div>
     <label class="drop" id="drop" tabindex="0">
       <input type="file" id="fi" accept=".docx,.pdf,.md,.txt" hidden>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 16V4m0 0-4 4m4-4 4 4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
       <div><b>Arrastra el DFT aquí</b> o haz clic para buscarlo</div>
     </label>
     <div class="file" id="fbox" hidden><b id="fname"></b><span id="fsize"></span></div>
+    </div>
+    <div>
+    <label class="drop" id="dropAnx" tabindex="0">
+      <input type="file" id="anxFi" multiple hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7zM14 3v4h4M12 11v6m-3-3h6"/></svg>
+      <div><b>Documentos adicionales</b> (opcional)<br><span class="sub">Anexos en PDF, Excel, Word, imágenes u otros. Puedes subir varios · 50 MB por archivo</span></div>
+    </label>
+    <div id="anxSel"></div>
+    </div>
+    </div>
     <div class="row">
       <button class="pri" id="go" disabled>Generar testsuite</button>
       <button id="impBtn">Ya tengo la testsuite (.xlsx)</button>
       <input type="file" id="impFi" accept=".xlsx" hidden>
     </div>
     <p class="warn" id="c1err"></p>
+    </div>
+    <div id="c1Doc" hidden>
+      <div class="row" style="margin-top:0">
+        <button type="button" id="nvBtn" aria-expanded="false" aria-controls="nvPanel"></button>
+        <button type="button" id="nvVolver" hidden></button>
+      </div>
+      <div id="nvPanel" hidden>
+        <div class="cargas">
+          <div>
+            <label class="drop" id="nvDrop" tabindex="0">
+              <input type="file" id="nvFi" accept=".docx,.pdf,.md,.txt" hidden>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 16V4m0 0-4 4m4-4 4 4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+              <div><b>Nueva versión del DFT</b><br><span class="sub">.docx, .pdf o .md · máximo 50 MB</span></div>
+            </label>
+            <div id="nvDft"></div>
+          </div>
+          <div>
+            <label class="drop" id="nvDropAnx" tabindex="0">
+              <input type="file" id="nvAnxFi" multiple hidden>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7zM14 3v4h4M12 11v6m-3-3h6"/></svg>
+              <div><b>Archivos complementarios</b> (opcional)<br><span class="sub">PDF, Excel, Word, imágenes u otros · puedes subir varios · 50 MB por archivo</span></div>
+            </label>
+            <div id="nvAnx"></div>
+          </div>
+        </div>
+        <div class="flt one" style="margin-top:14px"><label>Motor de análisis
+          <select id="nvMotor"><option value="api">API de IA (usa la API Key configurada arriba)</option><option value="claude_code">Claude Code local (plan, sin costo de API)</option><option value="manual">Análisis manual con cualquier IA (sin API key)</option></select>
+        </label></div>
+        <div class="nvInfo" id="nvInfo"></div>
+        <div class="row"><button type="button" class="pri" id="nvGo"></button><button type="button" id="nvNo">Cancelar</button></div>
+        <p class="warn" id="nvErr" role="alert"></p>
+        <h3 class="h3">Versiones del proyecto</h3>
+        <table class="stack" style="margin-top:6px"><thead><tr><th>Versión</th><th>DFT</th><th>Complementarios</th><th>Testsuite</th><th>Fecha</th></tr></thead><tbody id="nvTb"></tbody></table>
+      </div>
+    </div>
   </section>
 
   <section class="card off" id="c2">
@@ -94,22 +143,31 @@
     <p class="sub" id="pct">0%</p>
     <div class="log" id="log" aria-live="polite"></div>
     <div class="manual" id="manual" hidden>
-      <b>Analiza el DFT con Claude Code</b>
-      <p class="sub">Abre Claude Code en la carpeta <code>qa-automation</code> y escribe este comando. La app detecta el resultado sola y continúa con el Pairwise y la testsuite.</p>
-      <div class="row"><code class="cmd" id="ccCmd"></code><button id="ccCopy">Copiar</button></div>
-      <details><summary class="sub">Sin Claude Code (respaldo)</summary>
-        <p class="sub">Descarga el paquete, pégalo en Claude y sube el JSON que te devuelva.</p>
+      <b id="manTit">Analiza el DFT con Claude Code</b>
+      <p class="sub" id="ccTxt">Abre Claude Code en la carpeta <code>qa-automation</code> y escribe este comando. La app detecta el resultado sola y continúa con el Pairwise y la testsuite.</p>
+      <div class="row" id="ccFila"><code class="cmd" id="ccCmd"></code><button id="ccCopy">Copiar</button></div>
+      <details id="manDet"><summary class="sub" id="manSum">Sin Claude Code (respaldo)</summary>
+        <p class="sub">Descarga el paquete, pégalo en la IA que prefieras y sube el JSON que te devuelva.</p>
         <div class="row"><button id="dlPaq">Descargar paquete</button><button id="upJson">Subir JSON del análisis</button><input type="file" id="jsonFi" accept=".json" hidden></div>
       </details>
     </div>
   </section>
 
   <section class="card off" id="c3">
-    <div class="hd"><span class="n">3</span><div><h2>Testsuite generada</h2><p class="sub">Revisa el resumen y descarga el Excel</p></div><button type="button" class="plg" aria-expanded="true" title="Contraer o desplegar la sección">Contraer ▲</button></div>
+    <div class="hd"><span class="n">3</span><div><h2 id="c3Tit">Testsuite generada</h2><p class="sub" id="c3Sub">Revisa el resumen y descarga el Excel</p></div><button type="button" class="plg" aria-expanded="true" title="Contraer o desplegar la sección">Contraer ▲</button></div>
     <div class="res"><div class="xl">XLSX</div><div><b id="tsName" style="overflow-wrap:anywhere"></b><div class="kpi" id="kpi"></div></div></div>
-    <div class="row"><button class="pri" id="dlXls" disabled>Descargar Excel</button><button id="dlMd">Descargar .md</button><button id="dlObs">Observaciones del DFT (.md)</button></div>
+    <div class="row"><button class="pri" id="dlXls" disabled>Descargar Excel</button><button id="dlMd">Descargar .md</button></div>
+    <div id="cam" hidden>
+      <h3 class="h3" id="camTit"></h3>
+      <div class="kpi" id="camKpi"></div>
+      <div class="row"><button type="button" id="camVer" aria-expanded="false" aria-controls="camSin"></button></div>
+      <table class="stack"><thead><tr><th>Caso</th><th>Escenario</th><th>Cambio y motivo</th><th>Estado</th><th>Asignado</th></tr></thead><tbody id="camTb"></tbody></table>
+      <table class="stack" id="camSin" hidden><thead><tr><th>Sin cambios</th><th>Escenario</th><th>Estado</th><th>Asignado</th></tr></thead><tbody id="camSinTb"></tbody></table>
+    </div>
+    <div id="prevBox">
     <table class="stack"><thead><tr><th>Caso</th><th>RF / CA / RN</th><th>Escenario</th><th>Criticidad</th></tr></thead><tbody id="prev"></tbody></table>
     <p class="note" style="margin-top:10px">Vista previa: el primer caso de cada RF.</p>
+    </div>
   </section>
 
   <section class="card off" id="c4">
@@ -134,7 +192,7 @@
   </section>
 
   <section class="card off" id="c5">
-    <div class="hd"><span class="n">5</span><div><h2>Automatizar casos de prueba</h2><p class="sub">Genera los .feature y ejecuta por analista, RF o caso</p></div></div>
+    <div class="hd"><span class="n">5</span><div><h2>Automatizar casos de prueba</h2><p class="sub">Genera los .feature y ejecuta por analista, RF o caso</p></div><button type="button" class="plg" aria-expanded="true" title="Contraer o desplegar la sección">Contraer ▲</button></div>
     <div class="row" style="margin-top:0"><button class="pri" id="gen">Generar automatización</button><span class="sub" id="genTxt"></span></div>
     <div class="autres" id="autres" hidden></div>
     <div class="ded" id="ded" hidden>
@@ -195,6 +253,10 @@
     </div>
     <div class="exec" id="exec" hidden>
       <div class="lhd"><b id="exTit"></b><span class="sub" id="exEst"></span></div>
+      <div class="row" id="exCtl" style="margin-top:8px" hidden>
+        <button type="button" id="exPausa">Pausar</button>
+        <button type="button" id="exStop">Detener ejecución</button>
+      </div>
       <div class="bar"><i id="exBar"></i></div>
       <div class="rgrid" id="exRes"></div>
       <div class="log" id="exLog"></div>
@@ -203,14 +265,6 @@
   </section>
 </main>
 <div class="toast" id="toast"></div>
-
-<dialog id="dlgTestsuite" class="dialogo-descarga" aria-labelledby="tituloTestsuite">
-  <h2 id="tituloTestsuite">Descargar testsuite</h2>
-  <form id="frmTestsuite">
-    <div class="flt one"><label>Proyecto<select id="proyTestsuite" required></select></label></div>
-    <div class="row"><button type="submit" class="pri">Descargar Excel</button><button type="button" id="cancelarTestsuite">Cancelar</button></div>
-  </form>
-</dialog>
 
 <div class="modal" id="mdl" role="dialog" aria-modal="true" aria-labelledby="mdlT">
   <div class="mbox">
@@ -222,7 +276,7 @@
   </div>
 </div>
 
-<script src="/static/app.js?v=descarga-secciones"></script>
+<script src="/static/app.js?v=versiones"></script>
 <script src="/static/ia-panel.js?v=proveedores-diagnostico"></script>
 </body>
 </html>
