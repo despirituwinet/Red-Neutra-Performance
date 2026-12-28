@@ -1,0 +1,51 @@
+{
+ "percywinet": {
+  "nombre": "Percy",
+  "rol": "total",
+  "clave": "1c774c9544847e7847955babffda5556$f80c96f6e7a53c0cbf75a6333c91939775b42ccac59029255fc88a7268fa724dc4186f5ef95e3739f3f36111950774eaa836983a745ac4455fef69391efb6c1b",
+  "activo": true,
+  "temporal": false
+ },
+ "danielwinet": {
+  "nombre": "Daniel Espiritu",
+  "rol": "total",
+  "clave": "13655bca6b83ab894ed239d6ddc8ddb9$b5e6d5f70350cd854a8e29c47ecab660bab288f0bd9fc69b51b3b7536f35633fcbb1b74cdd184a429cfa7fc40ad438b3e54655f794804c0f0a6e16f913d0dde3",
+  "activo": true,
+  "temporal": false
+ },
+ "priscilawinet": {
+  "nombre": "Priscila",
+  "rol": "total",
+  "clave": "b1a7abbe7524542d890c54bc80640513$7d7e328663b69ad006df78f9759d18e30453c6c01d7c7b9cbf28f56c345fd10402d6d2198f53e9ade0cd2fb7a1ff72b454ccccef05632ecab7d01055c3a76387",
+  "activo": true,
+  "temporal": false
+ },
+ "procesos": {
+  "nombre": "Procesos",
+  "rol": "procesos",
+  "clave": "1394cd4a1ec0a753962c83d75dd1a604$a3b2b2187f7f5615780d6868f86fe56e0dfdd9837ce70cdc19a39333e8862ea100349868bccde920d5df23280f50f5e32872a2715f331580ccd142c67fa0bc08",
+  "activo": true,
+  "temporal": false
+ },
+ "desarrollo": {
+  "nombre": "Desarrollo",
+  "rol": "desarrollo",
+  "clave": "a04e5b046de4f61068297ef01d21b388$7b487c7bd564395726d94b9ea080be5923a0a0568fafc76466186f2d98c3db6ec5ec1f28350d81dba36abb7ec5e44d4ba0f8418c336c190176e9591e8eca996f",
+  "activo": true,
+  "temporal": true
+ },
+ "proc01": {
+  "nombre": "Proc01",
+  "rol": "procesos",
+  "clave": "87c5513485c2975dcd931ae5bf79f4a3$fb5a45b00253e105eefa9911dd9c110aacb3fbd9d1c5648d60e29c3212c28ab196a50f0425cf5644eacf730bef7c1b02c5ef59b3634d5cb17ffec8c22cb76b81",
+  "activo": true,
+  "temporal": false
+ },
+ "des01": {
+  "nombre": "Des01",
+  "rol": "desarrollo",
+  "clave": "a562b4032050ee0fbb90df9f398aecd4$ff5d9b5914630aa62544bc45bfa76b54e6b9a7ac89a82ed7c1d1f54e7492ff44a96fca747c3256260207a0e9c0f95f938037a8a820fc2a04b5c94bd6928d77a1",
+  "activo": true,
+  "temporal": false
+ }
+}
