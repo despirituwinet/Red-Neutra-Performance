@@ -45,21 +45,35 @@ def documentos(md: str, anexos: str = "") -> str:
     return f"{bloque}\n\n{ANEXOS_BLOQUE.format(anexos=anexos)}" if anexos else bloque
 
 
-REGLAS_CASO = """- escenario: empieza con "Validar ..." y describe qué se comprueba (una sola idea por caso).
+REGLAS_AGRUPAR = """- Agrupa escenarios similares: si comparten el recorrido de pantalla y el tipo de resultado, y solo cambian el dato, el valor
+  o el mensaje, van en un solo caso con sus variantes. No generes un caso por cada CA, regla, mensaje, fila de una matriz o de un anexo.
+- Las filas de una matriz o de un anexo se agrupan por tipo (p. ej. todas las que parten del mismo estado o del mismo tipo de dato).
+- Siguen en casos separados: los flujos críticos distintos (registrar, modificar, eliminar, confirmar, cancelar), los permisos por perfil,
+  los errores de integración o de guardado frente al flujo correcto, y lo que el DFT no define (para que un pendiente no bloquee lo demás).
+- El caso agrupado no pierde nada: cita en referencias todos los CA, RT/RN y filas de anexo que cubre, toma la criticidad más alta
+  de sus variantes y comprueba cada variante con su propio dato y su propio resultado.
+- Pasos de un caso agrupado: "Dado" una sola vez; luego "Cuando" y "Entonces" por cada variante, sin repetir la preparación común.
+  Si la pantalla permite cargar varias variantes a la vez, cárgalas juntas y comprueba cada una. Si una variante cambia el estado de un
+  registro, la siguiente usa otro dato. Cuando la variante sale de una matriz o anexo, ciérrala con
+  "capturo evidencia \\"<matriz o anexo>_<fila>\\"" para ubicar cuál falló.
+- resultado_esperado de un caso agrupado: una línea numerada por variante."""
+
+REGLAS_CASO = """- escenario: empieza con "Validar ..." y describe el objetivo del caso (un objetivo por caso, que puede reunir varias variantes similares).
 - pasos: lista de pasos Gherkin (palabra + texto sin la palabra clave). El primero es "Dado" con la ruta de menú.
-- resultado_esperado: en una o dos frases, citando el CA cuando haya un texto exacto (mensajes).
+- resultado_esperado: en una o dos frases (por variante si el caso está agrupado), citando el CA cuando haya un texto exacto (mensajes).
 - criticidad: Alta si bloquea el registro, la integridad de datos o una regla obligatoria; Media en lo demás; Baja solo para aspectos visuales.
 - datos: define cada dato de prueba que uses en los pasos, con sus campos y valores (usa "POR_DEFINIR" si el DFT no da el valor).
 - consultas: define cada consulta que uses, con esquema, SQL de solo lectura y resultado esperado (">=1", "==0", "==N"); usa "POR_DEFINIR" en sql si el DFT no da las tablas.
-- observacion_dft: texto breve si el caso depende de una observación del DFT; "" si no."""
+- observacion_dft: texto breve si el caso depende de una observación del DFT; "" si no.
+""" + REGLAS_AGRUPAR
 
 CASOS = """Genera los casos de prueba del requerimiento {rf} ({titulo}).
 
 Criterios y reglas del RF:
 {criterios}
 
-Combinaciones Pairwise calculadas (cada fila es una combinación de factores que debe quedar cubierta por al menos un caso;
-puedes agrupar combinaciones en un mismo caso si el comportamiento es el mismo):
+Combinaciones Pairwise calculadas (cada fila es una combinación de factores que debe quedar cubierta por algún caso.
+No generes un caso por fila: un caso agrupado cubre todas las combinaciones con el mismo recorrido y tipo de resultado):
 {combos}
 
 Observaciones del DFT que afectan a este RF:
@@ -69,7 +83,7 @@ Catálogo de frases de pasos ya programadas (reutilízalas tal cual, cambiando s
 {catalogo}
 
 Reglas:
-- Cubre todos los CA y RT del RF: cada CA/RT debe aparecer en las referencias de al menos un caso.
+- Cubre todos los CA y RT del RF: cada CA/RT debe aparecer en las referencias de al menos un caso, y un mismo caso puede cubrir varios.
 """ + REGLAS_CASO + """
 - El DFT completo está en el bloque anterior; usa solo lo que corresponde a {rf}."""
 
@@ -146,7 +160,8 @@ COMPARAR = """La documentación del bloque anterior es una versión nueva. Comp�
 
 COMPARAR_API = COMPARAR + """
 - En esta respuesta solo identifica los casos: los pasos de los modificados y nuevos se piden después.
-- En nuevos, "escenario" empieza con "Validar" y describe una sola idea."""
+- En nuevos, "escenario" empieza con "Validar" y describe un objetivo. Agrupa en un solo caso nuevo los escenarios similares
+  (mismo recorrido y tipo de resultado); no propongas un caso por cada CA, regla o fila de un anexo."""
 
 CAMBIOS = """Escribe los casos del requerimiento {rf} ({titulo}) que cambian con esta versión. No escribas otros.
 

@@ -33,6 +33,13 @@ Evidencias: solo en el PC del analista que ejecuta (runner), en `evidencias/<pro
 - Asignado: Daniel, Priscila, Percy o vacío (= "Sin asignar").
 - Pasos Gherkin (col. D): pasos con dos espacios de sangría, línea en blanco y `Resultado esperado:`.
 
+## Agrupación de casos
+- Mismo recorrido y mismo tipo de resultado = un solo caso con varias variantes. No un caso por cada CA, regla, mensaje o fila de matriz o anexo.
+- Separados: flujos críticos distintos, permisos por perfil, errores de integración o guardado, y lo que el DFT no define.
+- El caso agrupado cita todos sus CA, RT/RN y filas de anexo, y toma la criticidad más alta de sus variantes.
+- Cada variante tiene su propio dato y su comprobación; las de matriz o anexo cierran con `capturo evidencia "<matriz o anexo>_<fila>"`.
+- El texto completo está en `app/prompts.py: REGLAS_AGRUPAR`.
+
 ## Redacción de pasos
 - Primer paso: `Dado que el usuario <ROL> ingresa a <SISTEMA> > <menú> > <opción>`.
 - Valores concretos entre comillas dobles: campos, opciones, botones, mensajes, datos y consultas.
