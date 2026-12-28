@@ -1,0 +1,18 @@
+/* Solo la pantalla de ingreso */
+.ingreso{display:flex;flex-direction:column;min-height:100dvh}
+.ingreso-barra{display:flex;align-items:center;min-height:50px;background:var(--verde);color:#fff}
+.ingreso-barra .container-fluid{width:100%}
+.ingreso-barra b{font-weight:600}.ingreso-barra small{display:block;font-size:11px}
+.ingreso main{flex:1;display:grid;place-items:center;padding:24px 15px}
+.ingreso .ventana{width:100%;max-width:400px}
+.ingreso form{display:grid;gap:16px}
+.ingreso h2{font-size:18px}
+.ingreso p{margin:0}
+.campo{display:grid;gap:5px;font-weight:600}
+.campo input{font:14px "Open Sans",sans-serif;width:100%;min-height:42px;padding:0 12px;border:1px solid var(--borde);background:#fff;color:var(--ink)}
+.campo input[aria-invalid=true]{border-color:var(--rojo)}
+.clave{display:flex}
+.clave button{flex:none;min-height:42px;margin-left:-1px;font-weight:400}
+.ingreso .pri{min-height:44px}
+.error{color:var(--rojo);font-weight:600}
+.ayuda{color:var(--mut);font-size:13px}

@@ -4,32 +4,41 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Gestión automatizada QA</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/app.css?v=versiones">
+  <link rel="stylesheet" href="/static/base.css?v=login1">
+  <link rel="stylesheet" href="/static/app.css?v=login1">
+  <link rel="stylesheet" href="/static/seccion4.css?v=login1">
 </head>
 <body>
-<header>
-  <div class="top">
-    <span>WIN · QA Automatización</span>
-    <div class="who">
-      <label>Analista
-        <select id="yo"><option value="">Elige tu nombre</option></select>
-      </label>
-      <label>Proyecto
-        <select id="proy"><option value="">+ Nuevo proyecto</option></select>
-      </label>
-      <button type="button" id="limpiar" class="descarga-proyecto" title="Vacía el formulario para empezar un proyecto nuevo. No borra los proyectos guardados.">Limpiar</button>
-    </div>
+<header class="barra">
+  <div class="container-fluid barra-in">
+    <a class="marca" href="/"><b>WINET</b><small>Gestión automatizada QA</small></a>
+    <button type="button" class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="menu">Menú</button>
+    <nav class="menu" id="menu" aria-label="Opciones">
+      <a href="#iaPanelCard" data-seccion="ia">IA</a>
+      <a href="#c1" data-seccion="documentos">Cargar DFT</a>
+      <a href="#c2" data-seccion="proceso">Proceso</a>
+      <a href="#c3" data-seccion="testsuite">Testsuite</a>
+      <a href="#c4" data-seccion="observaciones">Observaciones</a>
+      <a href="#c5" data-seccion="automatizacion">Automatizar</a>
+      <button type="button" id="usuariosBtn" data-seccion="usuarios">Usuarios</button>
+      <span class="sesion"><span id="sesionNombre"></span><button type="button" id="salir">Cerrar sesión</button></span>
+    </nav>
   </div>
-  <h1>Gestión automatizada QA</h1>
-  <p>Sube el DFT y la app lo convierte a Markdown, analiza observaciones, aplica Pairwise y genera la testsuite. Luego la apruebas con el analista funcional y automatizas los casos.</p>
 </header>
-<main>
-  <div class="info" id="iaInfo" hidden></div>
+<div class="tools">
+  <div class="container-fluid tools-in">
+    <label class="tools-proy">Proyecto
+      <select id="proy"><option value="">+ Nuevo proyecto</option></select>
+    </label>
+    <button type="button" id="limpiar" data-seccion="documentos" title="Vacía el formulario para empezar un proyecto nuevo. No borra los proyectos guardados.">Limpiar</button>
+    <h1>Gestión automatizada QA</h1>
+  </div>
+</div>
+<main class="container-fluid">
+  <div class="info" id="iaInfo" data-seccion="ia" hidden></div>
 
   <!-- Panel de IA movido ANTES del paso 1 -->
-  <section class="card" id="iaPanelCard">
+  <section class="card" id="iaPanelCard" data-seccion="ia">
     <div class="lhd">
       <b>Proveedor de IA (API Key)</b>
       <span class="sub" id="iaEstado">Cargando estado...</span>
@@ -52,17 +61,17 @@
       </div>
       <p class="sub" id="iaClaveDetalle"></p>
       <p class="sub" id="iaSeleccion" hidden></p>
-      <div class="row" style="margin-top:8px">
+      <div class="row mt-8">
         <button type="button" id="iaModificar" aria-expanded="false" aria-controls="iaEditor" hidden>Modificar API key</button>
         <button type="button" id="iaProbar" disabled>Probar conexión</button>
         <button type="button" class="pri" id="iaGuardar" disabled>Conectar IA</button>
         <button type="button" id="iaBorrar" hidden>Borrar clave</button>
       </div>
-      <p class="sub" id="iaMsg" role="status" style="margin-top:8px"></p>
+      <p class="sub" id="iaMsg" role="status"></p>
     </div>
   </section>
 
-  <section class="card" id="c1">
+  <section class="card" id="c1" data-seccion="documentos">
     <div class="hd"><span class="n">1</span><div><h2 id="c1Tit">Cargar el DFT</h2><p class="sub" id="c1Sub">.docx, .pdf o .md · máximo 50 MB</p></div></div>
     <div id="c1Nuevo">
     <div class="flt one"><label>Nombre del proyecto<input id="pNom" placeholder="p. ej. WINET-PRY-AAAA-NNNN Bloque N"></label></div>
@@ -101,7 +110,7 @@
     <p class="warn" id="c1err"></p>
     </div>
     <div id="c1Doc" hidden>
-      <div class="row" style="margin-top:0">
+      <div class="row mt-0">
         <button type="button" id="nvBtn" aria-expanded="false" aria-controls="nvPanel"></button>
         <button type="button" id="nvVolver" hidden></button>
       </div>
@@ -124,19 +133,19 @@
             <div id="nvAnx"></div>
           </div>
         </div>
-        <div class="flt one" style="margin-top:14px"><label>Motor de análisis
+        <div class="flt one mt-14"><label>Motor de análisis
           <select id="nvMotor"><option value="api">API de IA (usa la API Key configurada arriba)</option><option value="claude_code">Claude Code local (plan, sin costo de API)</option><option value="manual">Análisis manual con cualquier IA (sin API key)</option></select>
         </label></div>
         <div class="nvInfo" id="nvInfo"></div>
         <div class="row"><button type="button" class="pri" id="nvGo"></button><button type="button" id="nvNo">Cancelar</button></div>
         <p class="warn" id="nvErr" role="alert"></p>
         <h3 class="h3">Versiones del proyecto</h3>
-        <table class="stack" style="margin-top:6px"><thead><tr><th>Versión</th><th>DFT</th><th>Complementarios</th><th>Testsuite</th><th>Fecha</th></tr></thead><tbody id="nvTb"></tbody></table>
+        <table class="stack mt-6"><thead><tr><th>Versión</th><th>DFT</th><th>Complementarios</th><th>Testsuite</th><th>Fecha</th></tr></thead><tbody id="nvTb"></tbody></table>
       </div>
     </div>
   </section>
 
-  <section class="card off" id="c2">
+  <section class="card off" id="c2" data-seccion="proceso">
     <div class="hd"><span class="n">2</span><div><h2>Procesando</h2><p class="sub" id="stTxt">Esperando archivo</p></div></div>
     <div class="belt" id="belt"></div>
     <div class="bar"><i id="pbar"></i></div>
@@ -153,9 +162,9 @@
     </div>
   </section>
 
-  <section class="card off" id="c3">
+  <section class="card off" id="c3" data-seccion="testsuite">
     <div class="hd"><span class="n">3</span><div><h2 id="c3Tit">Testsuite generada</h2><p class="sub" id="c3Sub">Revisa el resumen y descarga el Excel</p></div><button type="button" class="plg" aria-expanded="true" title="Contraer o desplegar la sección">Contraer ▲</button></div>
-    <div class="res"><div class="xl">XLSX</div><div><b id="tsName" style="overflow-wrap:anywhere"></b><div class="kpi" id="kpi"></div></div></div>
+    <div class="res"><div class="xl">XLSX</div><div><b id="tsName"></b><div class="kpi" id="kpi"></div></div></div>
     <div class="row"><button class="pri" id="dlXls" disabled>Descargar Excel</button><button id="dlMd">Descargar .md</button></div>
     <div id="cam" hidden>
       <h3 class="h3" id="camTit"></h3>
@@ -166,39 +175,20 @@
     </div>
     <div id="prevBox">
     <table class="stack"><thead><tr><th>Caso</th><th>RF / CA / RN</th><th>Escenario</th><th>Criticidad</th></tr></thead><tbody id="prev"></tbody></table>
-    <p class="note" style="margin-top:10px">Vista previa: el primer caso de cada RF.</p>
+    <p class="note mt-10">Vista previa: el primer caso de cada RF.</p>
     </div>
   </section>
 
-  <section class="card off" id="c4">
-    <div class="hd"><span class="n">4</span><div><h2>Revisar observaciones y aprobar testsuite</h2><p class="sub">Cada observación, cambio o levantamiento queda en el campo Observaciones con su fecha</p></div><button type="button" class="plg" aria-expanded="true" title="Contraer o desplegar la sección">Contraer ▲</button></div>
-    <h3 class="h3">Observaciones del DFT</h3>
-    <p class="cnt" id="odCnt"></p>
-    <table class="obs stack"><thead><tr><th>N°</th><th>Observación</th><th>Historial (con fecha)</th><th>Estado</th></tr></thead><tbody id="odTb"></tbody></table>
-    <h3 class="h3" hidden>Observaciones por caso</h3>
-    <p class="cnt" id="ocCnt" hidden></p>
-    <table class="obs stack" id="ocTabla" hidden><thead><tr><th>Caso</th><th>Observaciones (historial con fecha)</th></tr></thead><tbody id="ocTb"></tbody></table>
-    <div class="row"><button id="upRev">Subir testsuite revisada (.xlsx)</button><input type="file" id="revFi" accept=".xlsx" hidden><span class="sub">Si la editaste en Excel con el analista funcional.</span></div>
-    <div class="apv">
-      <b>Aprobación de la testsuite</b>
-      <div class="two">
-        <label>Analista funcional que aprueba<input type="text" id="afn" placeholder="Nombre del analista funcional"></label>
-        <label>Fecha<input type="text" id="afd" readonly></label>
-      </div>
-      <label class="chk" id="openWrap" hidden><input type="checkbox" id="openOk"> <span id="openTxt"></span></label>
-      <div class="row" style="margin-top:0"><button class="pri" id="apr">Aprobar testsuite</button></div>
-      <div class="okbox" id="aprOk"></div>
-    </div>
-  </section>
+  <!-- SECCION 4 -->
 
-  <section class="card off" id="c5">
+  <section class="card off" id="c5" data-seccion="automatizacion">
     <div class="hd"><span class="n">5</span><div><h2>Automatizar casos de prueba</h2><p class="sub">Genera los .feature y ejecuta por analista, RF o caso</p></div><button type="button" class="plg" aria-expanded="true" title="Contraer o desplegar la sección">Contraer ▲</button></div>
-    <div class="row" style="margin-top:0"><button class="pri" id="gen">Generar automatización</button><span class="sub" id="genTxt"></span></div>
+    <div class="row mt-0"><button class="pri" id="gen">Generar automatización</button><span class="sub" id="genTxt"></span></div>
     <div class="autres" id="autres" hidden></div>
     <div class="ded" id="ded" hidden>
       <div class="lhd"><b>Datos de prueba y consultas</b><span class="sub" id="dedTxt"></span></div>
       <p class="sub">Reemplaza cada POR_DEFINIR por su valor. Un valor vacío significa que el caso deja ese campo sin completar a propósito. Las consultas solo admiten lectura (SELECT). Un caso con datos o consultas pendientes no se puede ejecutar.</p>
-      <div class="row" style="margin-top:6px"><label class="chk"><input type="checkbox" id="dedSolo" checked> Mostrar solo pendientes</label></div>
+      <div class="row mt-6"><label class="chk"><input type="checkbox" id="dedSolo" checked> Mostrar solo pendientes</label></div>
       <div id="dedLst"></div>
     </div>
     <div class="info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg><span>Para ejecutar contra el entorno real, conecta la <b>VPN</b> y prepara las <b>credenciales de WincoreH y BD</b> en el equipo que hará la ejecución.</span></div>
@@ -237,7 +227,7 @@
         <label>DB Usuario<input id="cDbUser" placeholder="usuario BD"></label>
         <label>DB Contraseña<input id="cDbPass" type="password" placeholder="contraseña BD"></label>
       </div>
-      <div class="row" style="margin-top:8px">
+      <div class="row mt-8">
         <button class="pri" id="saveCreds">Guardar credenciales</button>
         <button id="clearCreds">Borrar credenciales</button>
       </div>
@@ -253,7 +243,7 @@
     </div>
     <div class="exec" id="exec" hidden>
       <div class="lhd"><b id="exTit"></b><span class="sub" id="exEst"></span></div>
-      <div class="row" id="exCtl" style="margin-top:8px" hidden>
+      <div class="row" id="exCtl" hidden>
         <button type="button" id="exPausa">Pausar</button>
         <button type="button" id="exStop">Detener ejecución</button>
       </div>
@@ -267,16 +257,40 @@
 <div class="toast" id="toast"></div>
 
 <div class="modal" id="mdl" role="dialog" aria-modal="true" aria-labelledby="mdlT">
-  <div class="mbox">
-    <h2 id="mdlT">Antes de iniciar la ejecución</h2>
-    <p style="margin:0">Verifica que tienes:</p>
+  <div class="mbox ventana">
+    <div class="vhd"><h2 id="mdlT">Antes de iniciar la ejecución</h2></div>
+    <div class="vcuerpo">
+    <p class="mt-0">Verifica que tienes:</p>
     <ul><li>La <b>VPN</b> conectada para el entorno real.</li><li id="mdlCreds">Las credenciales de WincoreH y BD configuradas para la ejecución.</li><li>El <b>runner local</b> abierto con tu nombre (<code id="mdlCmd"></code>).</li></ul>
-    <p class="sub" style="margin:0 0 6px">Sin esto los casos quedan bloqueados por conexión y no se marcan como defecto.</p>
+    <p class="sub mt-0">Sin esto los casos quedan bloqueados por conexión y no se marcan como defecto.</p>
     <div class="row"><button class="pri" id="mOk">Tengo VPN y credenciales, ejecutar</button><button id="mNo">Cancelar</button></div>
+    </div>
   </div>
 </div>
 
-<script src="/static/app.js?v=versiones"></script>
-<script src="/static/ia-panel.js?v=proveedores-diagnostico"></script>
+<div class="modal" id="usu" role="dialog" aria-modal="true" aria-labelledby="usuT">
+  <div class="mbox ventana ancha">
+    <div class="vhd"><h2 id="usuT">Usuarios</h2><button type="button" class="cerrar" id="usuX" aria-label="Cerrar">×</button></div>
+    <div class="vcuerpo">
+      <form id="usuForm" class="usu-form">
+        <label>Nombre del analista<input name="nombre" required autocomplete="off"></label>
+        <label>Usuario<input name="usuario" required autocomplete="off" autocapitalize="none"></label>
+        <label>Acceso<select name="rol"></select></label>
+        <button class="pri">Crear usuario</button>
+      </form>
+      <p class="warn" id="usuErr" role="alert"></p>
+      <div class="temporal" id="usuTemp" role="status" hidden></div>
+      <table class="stack"><thead><tr><th>Usuario</th><th>Nombre</th><th>Acceso</th><th>Estado</th><th>Acciones</th></tr></thead><tbody id="usuTb"></tbody></table>
+    </div>
+  </div>
+</div>
+
+<script id="sesion" type="application/json">{/*SESION*/}</script>
+<script src="/static/sesion.js?v=login1"></script>
+<script src="/static/seccion4.js?v=login1"></script>
+<script src="/static/app.js?v=login1"></script>
+<script src="/static/ia-panel.js?v=login1"></script>
+<script src="/static/usuarios.js?v=login1"></script>
+<script src="/static/menu.js?v=login1"></script>
 </body>
 </html>

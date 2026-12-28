@@ -1,0 +1,36 @@
+/* Sección 4: observaciones y aprobación */
+.apv input[type=text]{font:14px "Open Sans",sans-serif;min-height:40px;padding:0 10px;border:1px solid var(--borde);background:var(--card);color:var(--ink);width:100%}
+.abi{background:#fff1c9;color:#7a5a00}
+.apv{margin-top:18px;padding:16px;background:var(--gris-1);display:grid;gap:10px}
+.apv .two{display:grid;grid-template-columns:minmax(0,1fr) 180px;gap:10px}
+.apv label{font-size:13px;font-weight:600;color:var(--mut);display:grid;gap:4px}
+.apv .chk{display:flex;gap:8px;align-items:center;font-weight:500;color:var(--ink)}
+.apv .chk input{width:18px;height:18px;accent-color:var(--verde)}
+.okbox{padding:12px 14px;background:#e9f7ef;color:var(--ok);font-weight:600}
+.apv input[readonly]{background:var(--gris-2)}
+.obs-dft{table-layout:fixed}
+.obs-dft th:nth-child(1){width:44px}.obs-dft th:nth-child(2){width:42%}.obs-dft th:nth-child(4){width:106px}
+.obs-dft td{padding-block:14px;overflow-wrap:break-word}
+.oadd{display:grid;gap:10px}
+.hist:not(:empty)+.oadd{margin-top:12px}
+.oadd input{font:14px "Open Sans",sans-serif;width:100%;min-height:38px;padding:0 10px;border:1px solid var(--borde);background:#fff;color:var(--ink)}
+.oadd-btns{display:flex;gap:12px}
+.oadd-btns button{min-width:112px}
+
+@media(max-width:991px){
+  /* Las observaciones pasan de tabla a fichas */
+  .obs-dft,.obs-dft tbody{display:block}
+  .obs-dft thead{display:none}
+  .obs-dft tr{display:grid;grid-template-columns:1fr auto;gap:10px 12px;margin-bottom:14px;padding:14px;border:1px solid var(--line)}
+  .obs-dft td{display:block;padding:0;border:0}
+  .obs-dft td::before{content:none}
+  .obs-dft td:nth-child(1)::before{content:"Observación N° ";float:none;margin:0}
+  .obs-dft td:nth-child(4){grid-area:1/2}
+  .obs-dft td:nth-child(2),.obs-dft td:nth-child(3){grid-column:1/-1}
+}
+@media(max-width:600px){
+  .apv .two{grid-template-columns:1fr}
+  .oadd-btns button{flex:1;min-width:0;min-height:44px}
+  .oadd input{min-height:44px}
+  .revisada button,.apv .row button{width:100%}
+}

@@ -10,12 +10,12 @@
 
     async function api(url,opt={}){
         const r=await fetch(url,opt);
+        if(r.status===401){location.href='/login';return new Promise(()=>{})}   // venció la sesión
         if(!r.ok){let m=r.statusText;try{const j=await r.json();m=j.detail||m}catch{}throw new Error(typeof m==='string'?m:JSON.stringify(m))}
         return r.status===204?null:(r.headers.get('content-type')||'').includes('json')?r.json():r;
     }
     const post=(url,body)=>api(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-    const yo=()=>$('yo').value;
-    const necesitaYo=()=>{if(!yo()){toast('Primero elige tu nombre de analista (arriba a la derecha)');$('yo').focus();return true}return false};
+    const yo=()=>SESION.nombre;   // el analista es quien inició sesión
 
     // ---------------------------------------------------------------- motor de análisis
     function motorElegido(){ return document.querySelector('input[name="motor"]:checked')?.value || 'api'; }
@@ -35,13 +35,10 @@
     async function init(){
         CFG=await api('/api/config');
         pintarCreds();
-        for(const a of CFG.analistas){$('yo').add(new Option(a,a));}
-        $('yo').value=localStorage.getItem('qa_yo')||'';
-        $('yo').onchange=()=>{localStorage.setItem('qa_yo',yo());cmdRunner();if(P&&!ejecutando)retomarEjecucion(P.slug)};
         const an=$('fAn'),asg=$('asgSel');
         an.add(new Option(SIN,''));CFG.analistas.forEach(a=>{an.add(new Option(a,a));asg.add(new Option(a,a))});asg.add(new Option(SIN,''));
         $('afd').value=CFG.hoy;
-        const info=$('iaInfo');info.hidden=false;
+        const info=$('iaInfo');info.hidden=!puede('ia');
         info.innerHTML=`<span>El análisis del DFT usa el <b>motor seleccionado</b> en el paso 1. Configura la API Key en el paso 5 o usa Claude Code local.</span>`;
         await cargarProyectos(localStorage.getItem('qa_proy')||'');
         cmdRunner();
@@ -68,7 +65,7 @@
 
     async function cargarProyectos(sel){
         const ps=await api('/api/proyectos');const s=$('proy');
-        s.innerHTML='<option value="">+ Nuevo proyecto</option>'+ps.map(p=>`<option value="${esc(p.slug)}">${esc(p.nombre)}${p.codigo?' · '+esc(p.codigo):''}</option>`).join('');
+        s.innerHTML=`<option value="">${puede('documentos')?'+ Nuevo proyecto':'Elige un proyecto'}</option>`+ps.map(p=>`<option value="${esc(p.slug)}">${esc(p.nombre)}${p.codigo?' · '+esc(p.codigo):''}</option>`).join('');
         s.value=ps.some(p=>p.slug===sel)?sel:'';
         s.onchange=()=>abrir(s.value);
         await abrir(s.value);
@@ -76,15 +73,15 @@
 
     // Quita de la pantalla los datos del proyecto anterior en las secciones 3, 4 y 5 (no toca lo guardado).
     function vaciarSecciones(){
-        ['tsName','odCnt','ocCnt','openTxt','aprOk','genTxt','dedTxt','cnt','exTit','exEst'].forEach(id=>$(id).textContent='');
-        ['kpi','prev','odTb','ocTb','autres','dedLst','tb','exRes','exLog','exLinks'].forEach(id=>$(id).innerHTML='');
-        ['openWrap','autres','ded','lst','sug','exCtl'].forEach(id=>$(id).hidden=true);
-        $('dlMd').hidden=false;$('aprOk').style.display='none';$('afn').value='';$('openOk').checked=false;$('exBar').style.width='0';
+        ['tsName','genTxt','dedTxt','cnt','exTit','exEst'].forEach(id=>$(id).textContent='');
+        ['kpi','prev','autres','dedLst','tb','exRes','exLog','exLinks'].forEach(id=>$(id).innerHTML='');
+        ['autres','ded','lst','sug','exCtl'].forEach(id=>$(id).hidden=true);
+        S4.vaciar();$('dlMd').hidden=false;$('exBar').style.width='0';
         $('gen').textContent='Generar automatización';$('runSel').disabled=$('runFail').disabled=true;
         anxEstado=null;DOC=null;cerrarVersion();mostrarDocumentos(false);
         $('cam').hidden=true;$('prevBox').hidden=false;['camTb','camSinTb','camKpi','nvTb'].forEach(id=>$(id).innerHTML='');
         $('c3Tit').textContent='Testsuite generada';$('c3Sub').textContent='Revisa el resumen y descarga el Excel';
-        OBS=[];DED={datos:[],consultas:[]};ABIERTOS.clear();
+        DED={datos:[],consultas:[]};ABIERTOS.clear();
     }
 
     // Deja la página lista para un proyecto nuevo. No borra proyectos ni credenciales guardadas.
@@ -114,13 +111,13 @@
         actualizarDescargaTestsuite();
         $('c1').classList.remove('off');$('pNom').value=P.nombre;
         const e=P.etapa;
-        await cargarDocumentos();
+        if(puede('documentos'))await cargarDocumentos();
         if(P?.slug!==slug)return;
-        if(['procesando','esperando_manual','error'].includes(e)||P.ia_modo!=='importado'){$('c2').classList.remove('off');await progreso()}
+        if(puede('proceso')&&(['procesando','esperando_manual','error'].includes(e)||P.ia_modo!=='importado')){$('c2').classList.remove('off');await progreso()}
         if(P?.slug!==slug)return;
-        if(['procesando'].includes(e)){siguiendo=true;poll=setInterval(progreso,1500)}
+        if(puede('proceso')&&e==='procesando'){siguiendo=true;poll=setInterval(progreso,1500)}
         if(ORDEN.indexOf(e)>=ORDEN.indexOf('generado'))await mostrarTestsuite();
-        if(P?.slug===slug)await retomarEjecucion(slug);
+        if(P?.slug===slug&&puede('automatizacion'))await retomarEjecucion(slug);
     }
 
     // ---------------------------------------------------------------- 1. carga
@@ -173,7 +170,7 @@
         $('nvGo').textContent=corrige?'Guardar documentos y analizar de nuevo':`Crear versión v${d.version+1} y analizar`;
         const v=corrige?prep:d.version+1;
         $('nvInfo').innerHTML=corrige&&!d.comparando?'Se repetirá el análisis con estos documentos. Si no subes otro DFT, se usa el actual.'
-            :`<b>La v${v} parte de la testsuite v${v-1} y solo cambia lo nuevo o corregido</b><ol><li>Comparar con la v${v-1}</li><li>Actualizar testsuite</li><li>Revisar cambios</li><li>Aprobar</li><li>Automatizar</li></ol><p class="sub" style="margin-top:10px">Los casos sin cambios conservan su estado, asignación y observaciones. La v${v-1} queda guardada completa. Si no subes un DFT nuevo, se usa el actual.</p>`;
+            :`<b>La v${v} parte de la testsuite v${v-1} y solo cambia lo nuevo o corregido</b><ol><li>Comparar con la v${v-1}</li><li>Actualizar testsuite</li><li>Revisar cambios</li><li>Aprobar</li><li>Automatizar</li></ol><p class="sub mt-10">Los casos sin cambios conservan su estado, asignación y observaciones. La v${v-1} queda guardada completa. Si no subes un DFT nuevo, se usa el actual.</p>`;
         pintarVersion();
         const url=(n,t)=>`/api/proyectos/${encodeURIComponent(P.slug)}/version/${n}/${t}`;
         const fila=(x,actual)=>`<tr><td data-l="Versión">v${x.n}${actual?' <span class="pill okp">Actual</span>':''}</td><td data-l="DFT">${x.dft?`<a href="${url(x.n,'dft')}">${esc(x.dft)}</a>`:'Sin DFT'}</td><td data-l="Complementarios">${plural(x.anexos,'archivo','archivos')}</td><td data-l="Testsuite">${x.testsuite?`<a href="${url(x.n,'testsuite')}">Descargar Excel</a>`:'Aún no generada'}</td><td data-l="Fecha">${esc(x.fecha)}<br><span class="sub">${esc(x.analista)}</span></td></tr>`;
@@ -185,7 +182,7 @@
         const quitar=(t,k,n)=>`<button type="button" class="lnk" data-t="${t}" data-k="${esc(k)}" aria-label="Quitar ${esc(n)}">Quitar</button>`;
         $('nvDft').innerHTML=NV.dft?`<div class="file"><b>${esc(NV.dft.name)}</b><span>${peso(NV.dft.size)}</span>${quitar('dft','',NV.dft.name)}</div>`:'';
         const ruta=a=>`/api/proyectos/${encodeURIComponent(P.slug)}/archivo?ruta=${encodeURIComponent('Documento/Anexos/'+a.nombre)}`;
-        $('nvAnx').innerHTML=DOC.anexos.filter(a=>!NV.quitar.has(a.id)).map(a=>{const [c,t]=LECTURA[a.lectura]||LECTURA.pendiente;return `<div class="file"><b><a href="${ruta(a)}" download="${esc(a.nombre)}" style="color:inherit">${esc(a.nombre)}</a> <span class="pill ${c}">${t}</span>${a.detalle?`<br><span class="sub" style="font-weight:400">${esc(a.detalle)}</span>`:''}</b><span>${peso(a.tamano)}</span>${quitar('id',a.id,a.nombre)}</div>`}).join('')
+        $('nvAnx').innerHTML=DOC.anexos.filter(a=>!NV.quitar.has(a.id)).map(a=>{const [c,t]=LECTURA[a.lectura]||LECTURA.pendiente;return `<div class="file"><b><a href="${ruta(a)}" download="${esc(a.nombre)}">${esc(a.nombre)}</a> <span class="pill ${c}">${t}</span>${a.detalle?`<br><span class="sub">${esc(a.detalle)}</span>`:''}</b><span>${peso(a.tamano)}</span>${quitar('id',a.id,a.nombre)}</div>`}).join('')
             +NV.anx.map((f,i)=>`<div class="file"><b>${esc(f.name)} <span class="pill pend">Nuevo</span></b><span>${peso(f.size)}</span>${quitar('nuevo',i,f.name)}</div>`).join('')
             +(NV.quitar.size?`<p class="sub">${plural(NV.quitar.size,'archivo se quitará','archivos se quitarán')} de esta versión. <button type="button" class="lnk" data-t="deshacer">Deshacer</button></p>`:'');
         $('nvPanel').querySelectorAll('.cargas button').forEach(b=>b.onclick=()=>{
@@ -211,7 +208,6 @@
     $('nvBtn').onclick=()=>{const abrir=$('nvPanel').hidden;$('nvPanel').hidden=!abrir;$('nvBtn').setAttribute('aria-expanded',String(abrir));pintarDocumentos()};
     $('nvNo').onclick=cerrarVersion;
     $('nvGo').onclick=async()=>{
-        if(necesitaYo())return;
         const motor=$('nvMotor').value,slug=P.slug;
         if(motor==='api'&&!window.__IA_LISTA__){$('nvErr').textContent='No hay API Key de IA válida. Configúrala arriba o elige el análisis manual.';return}
         const fd=new FormData();fd.append('analista',yo());fd.append('motor',motor);
@@ -227,7 +223,7 @@
         try{await post(`/api/proyectos/${slug}/version/cancelar`,{});if(P?.slug===slug)await abrir(slug);toast('El proyecto volvió a la versión anterior')}catch(e){toast(e.message)}
     };
     $('go').onclick=async()=>{
-        if(necesitaYo()||!archivo)return;
+        if(!archivo)return;
         const motor=motorElegido();
         if(motor==='api' && !window.__IA_LISTA__){
             $('c1err').textContent='No hay API Key de IA válida. Configúrala arriba o elige el análisis manual.';
@@ -243,7 +239,7 @@
         try{const p=await api('/api/proyectos',{method:'POST',body:fd});await cargarProyectos(p.slug)}
         catch(e){$('c1err').textContent=e.message;$('go').disabled=false}
     };
-    $('impBtn').onclick=()=>{if(!necesitaYo())$('impFi').click()};
+    $('impBtn').onclick=()=>$('impFi').click();
     $('impFi').onchange=async()=>{
         const f=$('impFi').files[0];if(!f)return;
         const fd=new FormData();fd.append('nombre',$('pNom').value||f.name.replace(/\.xlsx$/i,''));fd.append('analista',yo());fd.append('archivo',f);
@@ -315,12 +311,8 @@
         $('prev').innerHTML=rfs.map(rf=>CASOS.find(c=>c.rf===rf)).map(c=>`<tr><td data-l="Caso">${esc(c.caso)}</td><td data-l="RF / CA / RN">${esc(c.referencias)}</td><td data-l="Escenario">${esc(c.escenario)}</td><td data-l="Criticidad"><span class="pill ${c.criticidad==='Alta'?'alta':'media'}">${esc(c.criticidad)}</span></td></tr>`).join('');
         $('dlMd').hidden=!DOC?.dft;
         pintarCambios();
-        pintarObservaciones(obs);
-        $('c4').classList.remove('off');
-        const ap=P.aprobacion;
-        $('aprOk').style.display=ap?'block':'none';
-        if(ap)$('aprOk').textContent=`Aprobada el ${ap.fecha} por ${ap.analista_funcional} (registró ${ap.registrado_por}). ${ap.nota||''}`;
-        if(ORDEN.indexOf(P.etapa)>=ORDEN.indexOf('aprobado')){$('c5').classList.remove('off');await estadoAutomatizacion()}
+        S4.pintar(obs);
+        if(puede('automatizacion')&&ORDEN.indexOf(P.etapa)>=ORDEN.indexOf('aprobado')){$('c5').classList.remove('off');await estadoAutomatizacion()}
     }
     // Cambios de la versión actual frente a la anterior
     const TIPO={modificado:['pend','Modificado'],nuevo:['okp','Nuevo'],retirar:['fail','Por retirar']};
@@ -341,7 +333,6 @@
             return `<tr><td data-l="Caso">${esc(i.caso)}</td><td data-l="Escenario">${esc(c?.escenario||i.escenario)}</td><td data-l="Cambio y motivo"><span class="pill ${cl}">${t}</span><br><span class="sub">${esc(i.motivo)}</span>${accion}</td><td data-l="Estado">${estado}</td><td data-l="Asignado">${esc(c?c.asignado||SIN:'—')}</td></tr>`}).join('')
             ||'<tr><td colspan="5">Ningún caso cambió con esta versión.</td></tr>';
         $('camTb').querySelectorAll('button').forEach(b=>b.onclick=async()=>{
-            if(necesitaYo())return;
             const slug=P.slug,botones=$('camTb').querySelectorAll('button');botones.forEach(x=>x.disabled=true);
             try{const p=await post(`/api/proyectos/${slug}/version/decidir`,{caso:b.dataset.c,accion:b.dataset.a,analista:yo()});if(P?.slug!==slug)return;P=p;await mostrarTestsuite();
                 toast(b.dataset.a==='retirar'?`${b.dataset.c} pasó a la hoja "Casos retirados"`:`${b.dataset.c} se mantiene en la testsuite`)}
@@ -356,46 +347,9 @@
     $('dlMd').onclick=()=>location.href=`/api/proyectos/${P.slug}/descargar/md`;
 
     // ---------------------------------------------------------------- 4. observaciones y aprobación
-    const hist=t=>'<ul class="hist">'+String(t||'').split('\n').filter(Boolean).map(l=>{const m=l.match(/^(\d\d\/\d\d\/\d{4})\s*[–-]\s*(.*)$/);return `<li class="${/Levantada/i.test(l)?'lev':''}">${m?`<time>${m[1]}</time>${esc(m[2])}`:esc(l)}</li>`}).join('')+'</ul>';
-    let OBS=[];
-    function pintarObservaciones(obs){
-        OBS=obs;const abiertas=obs.filter(o=>(o.estado||'Abierta')==='Abierta');
-        $('odCnt').textContent=obs.length?`${obs.length} observaciones · ${abiertas.length} abiertas`:'Sin observaciones del DFT registradas en la hoja "Observaciones DFT".';
-        $('odTb').innerHTML=obs.map(o=>`<tr><td data-l="N°">${o.n}</td><td data-l="Observación"><b>${esc(o.rf)} · ${esc(o.tipo)}</b> · ${esc(o.referencia)}<br>${esc(o.descripcion)}<br><span class="sub">Pregunta: ${esc(o.pregunta)}</span></td>
-  <td data-l="Historial">${hist(o.historial)}<div class="oadd"><input placeholder="Respuesta del analista funcional o acuerdo" data-n="${o.n}"><button data-n="${o.n}" data-a="Seguimiento">Agregar</button><button data-n="${o.n}" data-a="Levantada">Levantar</button></div></td>
-  <td data-l="Estado"><span class="pill ${o.estado==='Levantada'?'pass':'abi'}">${esc(o.estado||'Abierta')}</span></td></tr>`).join('');
-        $('odTb').querySelectorAll('button').forEach(b=>b.onclick=async()=>{
-            if(necesitaYo())return;const inp=$('odTb').querySelector(`input[data-n="${b.dataset.n}"]`);
-            if(!inp.value.trim()){inp.focus();return toast('Escribe la respuesta o el acuerdo')}
-            try{await post(`/api/proyectos/${P.slug}/observacion-dft`,{n:+b.dataset.n,estado:b.dataset.a==='Levantada'?'Levantada':'Abierta',texto:inp.value,analista:yo()});
-                pintarObservaciones(await api(`/api/proyectos/${P.slug}/observaciones`));toast('Registrado con fecha')}catch(e){toast(e.message)}});
-        const conObs=CASOS.filter(c=>c.observaciones);
-        $('ocCnt').textContent=`${conObs.length} casos con observaciones. Para agregar una a otro caso, búscalo en el paso 5 o escribe su ID aquí:`;
-        $('ocTb').innerHTML=conObs.map(c=>filaObsCaso(c)).join('')+filaObsCaso({caso:'',observaciones:''});
-        $('ocTb').querySelectorAll('button').forEach(b=>b.onclick=()=>agregarObsCaso(b));
-        const w=$('openWrap');w.hidden=!abiertas.length;$('openOk').checked=false;
-        $('openTxt').textContent=`Hay ${abiertas.length} observaciones del DFT abiertas. Confirmo que el analista funcional aprueba con ellas pendientes.`;
-    }
-    const filaObsCaso=c=>`<tr><td data-l="Caso">${c.caso?esc(c.caso):'<input class="cid" placeholder="CP..">'}</td><td data-l="Observaciones">${hist(c.observaciones)}<div class="oadd"><input placeholder="Nueva observación, cambio o levantamiento" data-c="${esc(c.caso)}"><button data-c="${esc(c.caso)}" data-t="Observación">Agregar</button><button data-c="${esc(c.caso)}" data-t="Levantada">Levantar</button></div></td></tr>`;
-    async function agregarObsCaso(b){
-        if(necesitaYo())return;const tr=b.closest('tr');const caso=b.dataset.c||tr.querySelector('.cid')?.value.trim().toUpperCase();
-        const inp=tr.querySelector('.oadd input');
-        if(!caso||!CASOS.some(c=>c.caso===caso))return toast('Indica un ID de caso existente');
-        if(!inp.value.trim())return toast('Escribe la observación');
-        try{await post(`/api/proyectos/${P.slug}/observacion-caso`,{caso,texto:inp.value,tipo:b.dataset.t,analista:yo()});toast('Observación registrada con fecha');await mostrarTestsuite()}catch(e){toast(e.message)}
-    }
-    $('upRev').onclick=()=>{if(!necesitaYo())$('revFi').click()};
-    $('revFi').onchange=async()=>{
-        const f=$('revFi').files[0];if(!f)return;const fd=new FormData();fd.append('analista',yo());fd.append('archivo',f);
-        try{P=await api(`/api/proyectos/${P.slug}/testsuite`,{method:'POST',body:fd});toast('Testsuite revisada cargada');await mostrarTestsuite()}catch(e){toast(e.message)}
-        $('revFi').value='';
-    };
-    $('apr').onclick=async()=>{
-        if(necesitaYo())return;
-        if(!$('afn').value.trim()){$('afn').focus();return toast('Indica el analista funcional que aprueba')}
-        try{P=await post(`/api/proyectos/${P.slug}/aprobar`,{analista_funcional:$('afn').value,registrado_por:yo(),acepta_abiertas:$('openOk').checked});
-            toast('Testsuite aprobada');await mostrarTestsuite()}catch(e){toast(e.message)}
-    };
+    // La pantalla y la lógica están en seccion4.js
+    const S4=crearSeccion4({$,esc,api,post,toast,proyecto:()=>P,cambiarProyecto:p=>{P=p},casos:()=>CASOS,recargar:()=>mostrarTestsuite()});
+    const hist=S4.hist;
 
     // ---------------------------------------------------------------- 5. automatizar y ejecutar
     async function estadoAutomatizacion(){
@@ -446,8 +400,7 @@
         $('dedLst').innerHTML=ds+qs||'<p class="sub">No hay pendientes.</p>';
         $('dedLst').querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>b.previousElementSibling.insertAdjacentHTML('beforeend',fila('','')));
         $('dedLst').onclick=e=>{if(e.target.matches('[data-del]'))e.target.parentElement.remove()};
-        $('dedLst').querySelectorAll('form').forEach(f=>f.onsubmit=async e=>{e.preventDefault();if(necesitaYo())return;
-            const err=f.querySelector('.err');err.hidden=true;const n=f.dataset.n;let body;
+        $('dedLst').querySelectorAll('form').forEach(f=>f.onsubmit=async e=>{e.preventDefault();            const err=f.querySelector('.err');err.hidden=true;const n=f.dataset.n;let body;
             if(f.dataset.tipo==='dato'){const campos={};f.querySelectorAll('.kv').forEach(r=>{const k=r.querySelector('[data-k]').value.trim();if(k)campos[k]=r.querySelector('[data-v]').value.trim()});
                 if(Object.values(campos).some(v=>!v))return(err.textContent='Completa el valor de cada campo o quítalo',err.hidden=false);
                 body={identificador:f.identificador.value,consulta:f.consulta.value,campos,analista:yo()}}
@@ -488,7 +441,7 @@
   ${c.evidencia?`<div><b>Evidencias</b><pre>${esc(c.evidencia)}</pre></div>`:''}
   <div class="pau"><b>Pauta o levantamiento</b>
    <textarea rows="2" data-c="${esc(c.caso)}" placeholder="Ej.: usar el nombre del campo como dice el sistema: 'Tipo proyecto' (no 'Tipo de proyecto' del DFT)"></textarea>
-   <div class="row" style="margin-top:6px"><button type="button" data-c="${esc(c.caso)}" data-t="Pauta de automatización">Enviar pauta a Claude</button><button type="button" data-c="${esc(c.caso)}" data-t="Observación">Agregar observación</button><button type="button" data-c="${esc(c.caso)}" data-t="Levantada">Levantar</button></div></div>
+   <div class="row mt-6"><button type="button" data-c="${esc(c.caso)}" data-t="Pauta de automatización">Enviar pauta a Claude</button><button type="button" data-c="${esc(c.caso)}" data-t="Observación">Agregar observación</button><button type="button" data-c="${esc(c.caso)}" data-t="Levantada">Levantar</button></div></div>
   </div></td></tr>`;
     function pintarLista(){
         const activo=$('fAn').value!=='*'||$('fRf').value||$('fQ').value.trim()||$('fAu').value||$('fEs').value;
@@ -499,7 +452,7 @@
  <td data-l="Caso">${esc(c.caso)}</td><td data-l="Escenario">${esc(c.escenario)}</td><td data-l="RF">${esc(c.rf)}</td><td data-l="Asignado">${esc(c.asignado||SIN)}</td>
  <td data-l="Automatizado"><span class="pill ${c.automatizado==='Si'?'si':'no'}">${esc(c.automatizado)}</span>${pd?' <span class="pill pend" title="'+esc(c.pendientes.join(', '))+'">Datos pendientes</span>':''}</td><td data-l="Estado">${pill(c.estado)}</td><td data-l="Observaciones">${(c.observaciones||c.resultado)?`<button type="button" class="vob" data-o="${esc(c.caso)}" aria-expanded="${ABIERTOS.has(c.caso)}">${ABIERTOS.has(c.caso)?'Ocultar ▲':'Ver ▼'}</button>`:'<span class="sub">—</span>'}</td></tr>${ABIERTOS.has(c.caso)?detalleCaso(c):''}`}).join('');
         $('tb').querySelectorAll('.vob').forEach(b=>b.onclick=()=>{const k=b.dataset.o;ABIERTOS.has(k)?ABIERTOS.delete(k):ABIERTOS.add(k);pintarLista()});
-        $('tb').querySelectorAll('.pau button').forEach(b=>b.onclick=async()=>{if(necesitaYo())return;const ta=b.closest('.pau').querySelector('textarea');
+        $('tb').querySelectorAll('.pau button').forEach(b=>b.onclick=async()=>{const ta=b.closest('.pau').querySelector('textarea');
             if(!ta.value.trim()){toast('Escribe la pauta u observación');ta.focus();return}
             try{await post(`/api/proyectos/${P.slug}/observacion-caso`,{caso:b.dataset.c,texto:ta.value,tipo:b.dataset.t,analista:yo()});
                 toast(b.dataset.t==='Pauta de automatización'?'Pauta registrada: Claude la aplicará al corregir el caso':'Registrada con fecha en Observaciones');
@@ -541,7 +494,6 @@
 
     // ---------------------------------------------------------------- asignación
     $('asgBtn').onclick=async()=>{
-        if(necesitaYo())return;
         if(!SEL.size)return toast('Selecciona al menos un caso');
         const asignado=$('asgSel').value;
         try{
@@ -593,7 +545,6 @@
     $('mNo').onclick=cerrarModal;
 
     async function lanzarEjecucion(casos){
-        if(necesitaYo())return;
         if(!casos.length)return toast('No hay casos para ejecutar');
         const body={casos,demo:$('optDemo').checked,video:$('optVideo').checked,analista:yo()};
         if(!CFG.credenciales_solo_runner){

@@ -7,61 +7,52 @@ from __future__ import annotations
 import json
 import os
 import re
+import secrets
 from pathlib import Path
 from typing import Literal
 
 from dotenv import load_dotenv
 load_dotenv()
 
-from fastapi import Body, FastAPI, File, Form, Header, HTTPException, Request, UploadFile
+from fastapi import Body, Depends, FastAPI, File, Form, Header, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, SecretStr
 from starlette.concurrency import run_in_threadpool
 
-from app import anexos, automatizacion, datos_editor, ejecucion, ia, ia_config, pipeline, storage, testsuite, versiones
+from app import acceso, anexos, automatizacion, datos_editor, ejecucion, ia, ia_config, pipeline, seccion4, storage, testsuite, versiones
+from app.comun import MAX_MB, buscar, guardar_subida, requiere
 from app.estado import Proyecto, analistas, hoy, lock
 
 app = FastAPI(title="Gestión automatizada QA")
 STATIC = Path(__file__).parent / "static"
-MAX_MB = 50
 EXT_DFT = (".docx", ".pdf", ".md", ".txt")
 RUNNER_TOKEN = os.getenv("QA_RUNNER_TOKEN", "")
 ejecucion.cargar()
+app.middleware("http")(acceso.filtro)
+app.include_router(acceso.rutas)
+app.include_router(seccion4.rutas)
 
 # Servir /static (app.css, app.js, etc.)
 if STATIC.exists():
     app.mount("/static", StaticFiles(directory=str(STATIC)), name="static")
 
 
-def _p(slug: str) -> Proyecto:
-    if not re.fullmatch(r"[a-z0-9-]+", slug):
-        raise HTTPException(404, "Proyecto no encontrado")
-    p = Proyecto(slug)
-    if not p.data:
-        raise HTTPException(404, "Proyecto no encontrado")
-    return p
-
-
-def _requiere(p: Proyecto, *etapas):
-    if p.data.get("etapa") not in etapas:
-        raise HTTPException(409, f"Acción no disponible en la etapa '{p.data.get('etapa')}'")
-
-
-async def _guardar_subida(f: UploadFile, destino: Path):
-    datos = await f.read()
-    if len(datos) > MAX_MB * 1024 * 1024:
-        raise HTTPException(413, f"El archivo supera {MAX_MB} MB")
-    destino.parent.mkdir(parents=True, exist_ok=True)
-    destino.write_bytes(datos)
-    storage.sincronizar_archivo(destino)
-    return destino
+def _plantilla(nombre: str) -> str:
+    return (STATIC / nombre).read_text(encoding="utf-8")
 
 
 @app.get("/", response_class=HTMLResponse)
-def inicio():
+def inicio(u: dict = Depends(acceso.usuario_actual)):
     storage.sincronizar()
-    return (STATIC / "index.html").read_text(encoding="utf-8")
+    sesion = json.dumps(u, ensure_ascii=False).replace("<", "\\u003c")
+    return (_plantilla("index.html").replace("<!-- SECCION 4 -->", _plantilla("seccion4.html"))
+            .replace("{/*SESION*/}", sesion))
+
+
+@app.get("/login", response_class=HTMLResponse)
+def login():
+    return _plantilla("login.html")
 
 
 @app.get("/api/config")
@@ -88,7 +79,7 @@ async def nuevo(nombre: str = Form(...), analista: str = Form(...), archivo: Upl
         raise HTTPException(400, "Sube el DFT en .docx, .pdf o .md")
     subidos = await _leer_anexos(adicionales)   # antes de crear el proyecto, por si alguno no se acepta
     p = Proyecto.crear(nombre.strip() or Path(archivo.filename).stem, analista)
-    destino = await _guardar_subida(archivo, p.dir / "Documento" / Path(archivo.filename).name)
+    destino = await guardar_subida(archivo, p.dir / "Documento" / Path(archivo.filename).name)
     p.data.update(dft=destino.name, etapa="procesando", motor=motor)
     p.guardar()
     for nombre_anexo, datos in subidos:
@@ -103,7 +94,7 @@ async def importar_testsuite(nombre: str = Form(...), analista: str = Form(...),
     if not (archivo.filename or "").lower().endswith(".xlsx"):
         raise HTTPException(400, "Sube la testsuite en .xlsx")
     p = Proyecto.crear(nombre.strip(), analista)
-    destino = await _guardar_subida(archivo, p.dir / "TestSuit" / Path(archivo.filename).name)
+    destino = await guardar_subida(archivo, p.dir / "TestSuit" / Path(archivo.filename).name)
     errores = testsuite.validar(destino)
     if errores:
         raise HTTPException(422, "La testsuite no tiene el formato esperado: " + "; ".join(errores))
@@ -115,7 +106,7 @@ async def importar_testsuite(nombre: str = Form(...), analista: str = Form(...),
 
 @app.get("/api/proyectos/{slug}")
 def proyecto(slug: str):
-    return _p(slug).resumen()
+    return buscar(slug).resumen()
 
 
 # ------------------------------------------------------------------ documentos y versiones
@@ -150,7 +141,7 @@ def _documentos(p: Proyecto) -> dict:
 
 @app.get("/api/proyectos/{slug}/documentos")
 def documentos(slug: str):
-    return _documentos(_p(slug))
+    return _documentos(buscar(slug))
 
 
 @app.post("/api/proyectos/{slug}/version")
@@ -167,7 +158,7 @@ async def nueva_version(slug: str, analista: str = Form(...), motor: str = Form(
 
     def aplicar():
         with lock(slug):
-            p = _p(slug)
+            p = buscar(slug)
             estado = _documentos(p)
             if not estado["modo"]:
                 raise HTTPException(409, "Espera a que termine el análisis en curso")
@@ -192,7 +183,7 @@ async def nueva_version(slug: str, analista: str = Form(...), motor: str = Form(
 
 @app.post("/api/proyectos/{slug}/version/cancelar")
 def cancelar_version(slug: str):
-    p = _p(slug)
+    p = buscar(slug)
     if not _documentos(p)["puede_cancelar"]:
         raise HTTPException(409, "No hay una versión en preparación por cancelar")
     try:
@@ -204,7 +195,7 @@ def cancelar_version(slug: str):
 
 @app.get("/api/proyectos/{slug}/version/{n}/{tipo}")
 def descargar_version(slug: str, n: int, tipo: Literal["dft", "testsuite"]):
-    p = _p(slug)
+    p = buscar(slug)
     carpeta = "Documento" if tipo == "dft" else "TestSuit"
     if n == versiones.numero(p) and not versiones.comparando(p):
         nombre, f = p.data.get(tipo), p.dir / carpeta
@@ -227,8 +218,8 @@ class Decision(BaseModel):
 
 @app.post("/api/proyectos/{slug}/version/decidir")
 def decidir_retiro(slug: str, d: Decision):
-    p = _p(slug)
-    _requiere(p, "generado")
+    p = buscar(slug)
+    requiere(p, "generado")
     try:
         versiones.decidir(p, d.caso, d.accion, d.analista)
     except ValueError as e:
@@ -240,14 +231,14 @@ def decidir_retiro(slug: str, d: Decision):
 
 @app.get("/api/proyectos/{slug}/progreso")
 def progreso(slug: str):
-    _p(slug)
+    buscar(slug)
     return pipeline.progreso(slug)
 
 
 @app.post("/api/proyectos/{slug}/manual")
 async def manual(slug: str, archivo: UploadFile = File(...)):
-    p = _p(slug)
-    _requiere(p, "esperando_manual", "error")
+    p = buscar(slug)
+    requiere(p, "esperando_manual", "error")
     try:
         data = json.loads((await archivo.read()).decode("utf-8-sig"))
         pipeline.importar_manual(p, data)
@@ -267,7 +258,7 @@ DESCARGAS = {"testsuite": lambda p: p.testsuite,
 
 @app.get("/api/proyectos/{slug}/descargar/{tipo}")
 def descargar(slug: str, tipo: str):
-    p = _p(slug)
+    p = buscar(slug)
     if tipo not in DESCARGAS:
         raise HTTPException(404)
     f = DESCARGAS[tipo](p)
@@ -281,7 +272,7 @@ def descargar(slug: str, tipo: str):
 @app.get("/api/proyectos/{slug}/archivo")
 def archivo(slug: str, ruta: str):
     """Evidencias y reportes dentro de la carpeta del proyecto."""
-    p = _p(slug)
+    p = buscar(slug)
     f = (p.dir / ruta).resolve()
     storage.bajar(f)
     if p.dir.resolve() not in f.parents or not f.is_file():
@@ -292,7 +283,7 @@ def archivo(slug: str, ruta: str):
 @app.get("/api/proyectos/{slug}/video")
 def video(slug: str, ruta: str):
     """Sirve un video desde la carpeta de evidencias del proyecto."""
-    p = _p(slug)
+    p = buscar(slug)
     f = (p.dir / ruta).resolve()
     storage.bajar(f)
     if p.dir.resolve() not in f.parents or not f.is_file():
@@ -303,7 +294,7 @@ def video(slug: str, ruta: str):
 @app.get("/api/proyectos/{slug}/trace")
 def trace(slug: str, ruta: str):
     """Sirve un trace (zip) desde la carpeta de evidencias del proyecto."""
-    p = _p(slug)
+    p = buscar(slug)
     f = (p.dir / ruta).resolve()
     storage.bajar(f)
     if p.dir.resolve() not in f.parents or not f.is_file():
@@ -314,113 +305,18 @@ def trace(slug: str, ruta: str):
 # ------------------------------------------------------------------ revisión y aprobación
 @app.get("/api/proyectos/{slug}/casos")
 def casos(slug: str):
-    p = _p(slug)
+    p = buscar(slug)
     if not p.testsuite or not p.testsuite.exists():
         return []
     pend = datos_editor.casos_con_pendientes(p) if p.data.get("etapa") == "automatizado" else {}
     return [c | {"pendientes": pend.get(c["caso"], [])} for c in testsuite.leer_casos(p.testsuite)]
 
 
-@app.get("/api/proyectos/{slug}/observaciones")
-def observaciones(slug: str):
-    p = _p(slug)
-    return testsuite.leer_observaciones_dft(p.testsuite) if p.testsuite else []
-
-
-class ObsCaso(BaseModel):
-    caso: str
-    texto: str
-    tipo: str = "Observación"
-    analista: str
-
-
-@app.post("/api/proyectos/{slug}/observacion-caso")
-def observacion_caso(slug: str, o: ObsCaso):
-    p = _p(slug)
-    if not o.texto.strip():
-        raise HTTPException(400, "Escribe la observación")
-    linea = testsuite.linea_obs(f"{o.texto.strip()} ({o.analista})", o.tipo)
-    with lock(slug):
-        try:
-            testsuite.modificar(p.testsuite, {o.caso: {"+obs": linea}})
-            storage.sincronizar_archivo(p.testsuite)
-        except testsuite.ExcelAbierto as e:
-            raise HTTPException(423, str(e))
-    return {"ok": True, "linea": linea}
-
-
-class ObsDft(BaseModel):
-    n: int
-    estado: str
-    texto: str
-    analista: str
-
-
-@app.post("/api/proyectos/{slug}/observacion-dft")
-def observacion_dft(slug: str, o: ObsDft):
-    p = _p(slug)
-    linea = testsuite.linea_obs(f"{o.texto.strip()} ({o.analista})", "Levantada" if o.estado == "Levantada" else "Seguimiento")
-    with lock(slug):
-        testsuite.observacion_dft(p.testsuite, o.n, o.estado, linea)
-        storage.sincronizar_archivo(p.testsuite)
-    return {"ok": True, "linea": linea}
-
-
-@app.post("/api/proyectos/{slug}/testsuite")
-async def subir_revisada(slug: str, analista: str = Form(...), archivo: UploadFile = File(...)):
-    """El analista sube la testsuite revisada en Excel: se valida y se guarda con respaldo."""
-    p = _p(slug)
-    tmp = p.dir / "TestSuit" / "~subida.xlsx"
-    await _guardar_subida(archivo, tmp)
-    errores = testsuite.validar(tmp)
-    if errores:
-        tmp.unlink(missing_ok=True)
-        raise HTTPException(422, "; ".join(errores))
-    with lock(slug):
-        testsuite._respaldo(p.testsuite)
-        tmp.replace(p.testsuite)
-        testsuite.escribir_aprobacion(p.testsuite, "-", analista, "Testsuite revisada subida a la app")
-        storage.sincronizar_archivo(p.testsuite)
-        if p.data["etapa"] in ("aprobado", "automatizado"):
-            p.data.update(etapa="generado", aprobacion=None)
-            p.guardar()
-    return p.resumen()
-
-
-class Aprobacion(BaseModel):
-    analista_funcional: str
-    registrado_por: str
-    nota: str = ""
-    acepta_abiertas: bool = False
-
-
-@app.post("/api/proyectos/{slug}/aprobar")
-def aprobar(slug: str, a: Aprobacion):
-    p = _p(slug)
-    _requiere(p, "generado", "aprobado", "automatizado")
-    abiertas = [o for o in testsuite.leer_observaciones_dft(p.testsuite) if (o.get("estado") or "Abierta") == "Abierta"]
-    if abiertas and not a.acepta_abiertas:
-        raise HTTPException(409, f"Hay {len(abiertas)} observaciones del DFT abiertas: confírmalo para aprobar")
-    por_decidir = versiones.por_decidir(p)
-    if por_decidir:
-        raise HTTPException(409, f"Decide en la sección 3 si se retiran o se mantienen: {', '.join(por_decidir[:10])}")
-    if not a.analista_funcional.strip():
-        raise HTTPException(400, "Indica el analista funcional que aprueba")
-    nota = a.nota or (f"Aprobada con {len(abiertas)} observaciones abiertas" if abiertas else "Aprobada")
-    with lock(slug):
-        testsuite.escribir_aprobacion(p.testsuite, a.analista_funcional, a.registrado_por, nota)
-        storage.sincronizar_archivo(p.testsuite)
-        p.data.update(etapa="aprobado", aprobacion={"analista_funcional": a.analista_funcional,
-                                                    "registrado_por": a.registrado_por, "fecha": hoy(), "nota": nota})
-        p.guardar()
-    return p.resumen()
-
-
 # ------------------------------------------------------------------ automatización y ejecución
 @app.post("/api/proyectos/{slug}/automatizar")
 def automatizar(slug: str):
-    p = _p(slug)
-    _requiere(p, "aprobado", "automatizado")
+    p = buscar(slug)
+    requiere(p, "aprobado", "automatizado")
     logs = []
     with lock(slug):
         try:
@@ -436,13 +332,13 @@ def automatizar(slug: str):
 
 @app.get("/api/proyectos/{slug}/automatizacion")
 def estado_automatizacion(slug: str):
-    return _p(slug).data.get("automatizacion") or {}
+    return buscar(slug).data.get("automatizacion") or {}
 
 
 @app.get("/api/proyectos/{slug}/datos-prueba")
 def datos_prueba(slug: str):
-    p = _p(slug)
-    _requiere(p, "automatizado")
+    p = buscar(slug)
+    requiere(p, "automatizado")
     return datos_editor.resumen(p)
 
 
@@ -455,8 +351,8 @@ class Dato(BaseModel):
 
 @app.put("/api/proyectos/{slug}/datos-prueba/dato/{nombre}")
 def guardar_dato(slug: str, nombre: str, d: Dato):
-    p = _p(slug)
-    _requiere(p, "automatizado")
+    p = buscar(slug)
+    requiere(p, "automatizado")
     try:
         with lock(slug):
             datos_editor.guardar_dato(p, nombre, d.identificador, d.consulta, d.campos, d.analista)
@@ -476,8 +372,8 @@ class ConsultaIn(BaseModel):
 
 @app.put("/api/proyectos/{slug}/datos-prueba/consulta/{nombre}")
 def guardar_consulta(slug: str, nombre: str, q: ConsultaIn):
-    p = _p(slug)
-    _requiere(p, "automatizado")
+    p = buscar(slug)
+    requiere(p, "automatizado")
     try:
         with lock(slug):
             datos_editor.guardar_consulta(p, nombre, q.esquema, q.esperado, q.mock, q.sql, q.analista)
@@ -495,7 +391,7 @@ class Asignar(BaseModel):
 
 @app.post("/api/proyectos/{slug}/asignar")
 def asignar(slug: str, a: Asignar):
-    p = _p(slug)
+    p = buscar(slug)
     destino = a.asignado or a.analista
     with lock(slug):
         testsuite.modificar(p.testsuite, {c: {"Asignado": destino or None} for c in a.casos})
@@ -513,8 +409,8 @@ class Ejecutar(BaseModel):
 
 @app.post("/api/proyectos/{slug}/ejecutar")
 def ejecutar(slug: str, e: Ejecutar):
-    p = _p(slug)
-    _requiere(p, "aprobado", "automatizado")
+    p = buscar(slug)
+    requiere(p, "aprobado", "automatizado")
     if not e.casos:
         raise HTTPException(400, "Selecciona al menos un caso")
     if ejecucion.CREDENCIALES_SOLO_RUNNER and e.credenciales:
@@ -603,7 +499,7 @@ def _capturar_html(cred: dict) -> str:
 @app.post("/api/proyectos/{slug}/analizar-html")
 async def analizar_html(slug: str, credenciales: dict = Body(default=None)):
     """Captura el HTML de la página actual y lo envía a DeepSeek para generar el mapa de elementos."""
-    p = _p(slug)
+    p = buscar(slug)
     if ejecucion.CREDENCIALES_SOLO_RUNNER:
         raise HTTPException(403, "La captura de WincoreH está deshabilitada en el servidor compartido.")
     cred = (credenciales or p.data.get("credenciales") or {})
@@ -672,53 +568,51 @@ def api_ia_borrar(proveedor: str | None = None):
 
 
 # ------------------------------------------------------------------ API del runner local
-def _token(x_runner_token: str | None):
-    if RUNNER_TOKEN and x_runner_token != RUNNER_TOKEN:
-        raise HTTPException(401, "Token de runner inválido")
+def _token(request: Request, x_runner_token: str | None = Header(None)):
+    """El runner no inicia sesión: usa QA_RUNNER_TOKEN o, si no está configurado, corre en este mismo equipo."""
+    if RUNNER_TOKEN:
+        if not secrets.compare_digest((x_runner_token or "").encode(), RUNNER_TOKEN.encode()):
+            raise HTTPException(401, "Token de runner inválido")
+    elif not request.client or request.client.host not in ("127.0.0.1", "::1"):
+        raise HTTPException(401, "Configura QA_RUNNER_TOKEN en el servidor y en el runner para usarlo desde otro equipo")
 
 
-@app.get("/api/runner/siguiente")
-def runner_siguiente(analista: str = "", runner: str = "", x_runner_token: str | None = Header(None)):
-    _token(x_runner_token)
+@app.get("/api/runner/siguiente", dependencies=[Depends(_token)])
+def runner_siguiente(analista: str = "", runner: str = ""):
     t = ejecucion.siguiente_para(analista, runner)
     if not t:
         return Response(status_code=204)
     return {k: t[k] for k in ("id", "slug", "proyecto", "casos", "video", "demo", "fecha_dir")} | {"credenciales": t.get("credenciales")}
 
 
-@app.get("/api/runner/paquete/{slug}")
-def runner_paquete(slug: str, x_runner_token: str | None = Header(None)):
-    _token(x_runner_token)
-    return Response(ejecucion.paquete(_p(slug)), media_type="application/zip")
+@app.get("/api/runner/paquete/{slug}", dependencies=[Depends(_token)])
+def runner_paquete(slug: str):
+    return Response(ejecucion.paquete(buscar(slug)), media_type="application/zip")
 
 
-@app.get("/api/runner/{tid}/control")
-def runner_control(tid: str, en_pausa: bool = False, x_runner_token: str | None = Header(None)):
-    _token(x_runner_token)
+@app.get("/api/runner/{tid}/control", dependencies=[Depends(_token)])
+def runner_control(tid: str, en_pausa: bool = False):
     if tid not in ejecucion.TRABAJOS:
         raise HTTPException(404)
     return {"orden": ejecucion.orden_para_runner(tid, en_pausa)}
 
 
-@app.post("/api/runner/{tid}/log")
-async def runner_log(tid: str, request: Request, x_runner_token: str | None = Header(None)):
-    _token(x_runner_token)
+@app.post("/api/runner/{tid}/log", dependencies=[Depends(_token)])
+async def runner_log(tid: str, request: Request):
     for l in (await request.json()).get("lineas", []):
         ejecucion.log(tid, l)
     return {"ok": True}
 
 
-@app.post("/api/runner/{tid}/resultado")
-async def runner_resultado(tid: str, request: Request, x_runner_token: str | None = Header(None)):
-    _token(x_runner_token)
+@app.post("/api/runner/{tid}/resultado", dependencies=[Depends(_token)])
+async def runner_resultado(tid: str, request: Request):
     if tid not in ejecucion.TRABAJOS:
         raise HTTPException(404)
     ejecucion.aplicar_resultado(tid, await request.json())
     return {"ok": True}
 
 
-@app.post("/api/runner/{tid}/fin")
-async def runner_fin(tid: str, request: Request, x_runner_token: str | None = Header(None)):
-    _token(x_runner_token)
+@app.post("/api/runner/{tid}/fin", dependencies=[Depends(_token)])
+async def runner_fin(tid: str, request: Request):
     ejecucion.finalizar(tid, await request.json())
     return {"ok": True}

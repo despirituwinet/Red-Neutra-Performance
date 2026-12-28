@@ -1,0 +1,20 @@
+<section class="card off" id="c4" data-seccion="observaciones">
+    <div class="hd"><span class="n">4</span><div><h2>Revisar observaciones y aprobar testsuite</h2><p class="sub">Cada observación, cambio o levantamiento queda en el campo Observaciones con su fecha</p></div><button type="button" class="plg" aria-expanded="true" title="Contraer o desplegar la sección">Contraer ▲</button></div>
+    <h3 class="h3">Observaciones del DFT</h3>
+    <p class="cnt" id="odCnt"></p>
+    <table class="obs obs-dft stack"><thead><tr><th>N°</th><th>Observación</th><th>Historial (con fecha)</th><th>Estado</th></tr></thead><tbody id="odTb"></tbody></table>
+    <h3 class="h3" hidden>Observaciones por caso</h3>
+    <p class="cnt" id="ocCnt" hidden></p>
+    <table class="obs stack" id="ocTabla" hidden><thead><tr><th>Caso</th><th>Observaciones (historial con fecha)</th></tr></thead><tbody id="ocTb"></tbody></table>
+    <div class="row revisada"><button id="upRev">Subir testsuite revisada (.xlsx)</button><input type="file" id="revFi" accept=".xlsx" hidden><span class="sub">Si la editaste en Excel con el analista funcional.</span></div>
+    <div class="apv">
+      <b>Aprobación de la testsuite</b>
+      <div class="two">
+        <label>Analista funcional que aprueba<input type="text" id="afn" placeholder="Nombre del analista funcional"></label>
+        <label>Fecha<input type="text" id="afd" readonly></label>
+      </div>
+      <label class="chk" id="openWrap" hidden><input type="checkbox" id="openOk"> <span id="openTxt"></span></label>
+      <div class="row mt-0"><button class="pri" id="apr">Aprobar testsuite</button></div>
+      <div class="okbox" id="aprOk" hidden></div>
+    </div>
+  </section>

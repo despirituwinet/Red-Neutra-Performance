@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Iniciar sesión · Gestión automatizada QA</title>
+  <link rel="stylesheet" href="/static/base.css?v=login1">
+  <link rel="stylesheet" href="/static/login.css?v=login1">
+</head>
+<body class="ingreso">
+<header class="ingreso-barra"><div class="container-fluid"><b>WINET</b><small>Gestión automatizada QA</small></div></header>
+<main>
+  <div class="ventana">
+    <div class="vhd"><h1 id="titulo">Iniciar sesión</h1></div>
+    <div class="vcuerpo">
+      <form id="fIngreso" novalidate>
+        <label class="campo">Usuario<input id="usuario" autocomplete="username" autocapitalize="none" spellcheck="false" autofocus></label>
+        <div class="campo"><label for="clave">Contraseña</label>
+          <div class="clave"><input id="clave" type="password" autocomplete="current-password"><button type="button" id="ver" aria-pressed="false">Mostrar</button></div>
+        </div>
+        <p class="error" id="error" role="alert" hidden></p>
+        <button class="pri">Ingresar</button>
+        <p class="ayuda">¿Olvidaste tu contraseña? Pide una temporal a un usuario con acceso total.</p>
+      </form>
+      <form id="fNueva" novalidate hidden>
+        <p>Entraste con una contraseña temporal. Crea la tuya para continuar.</p>
+        <label class="campo">Contraseña nueva<input id="nueva" type="password" autocomplete="new-password"></label>
+        <label class="campo">Repite la contraseña<input id="repite" type="password" autocomplete="new-password"></label>
+        <p class="ayuda">Mínimo 10 caracteres.</p>
+        <p class="error" id="error2" role="alert" hidden></p>
+        <button class="pri">Guardar y entrar</button>
+      </form>
+    </div>
+  </div>
+</main>
+<script src="/static/login.js?v=login1"></script>
+</body>
+</html>

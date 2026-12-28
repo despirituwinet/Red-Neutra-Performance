@@ -7,6 +7,8 @@ venv/
 # Entorno y secretos
 .env
 config/ia.json
+config/usuarios.json
+config/usuarios.tmp
 
 # Datos de proyectos (no subir al repo)
 proyectos/

@@ -40,7 +40,14 @@ export QA_RUNNER_TOKEN=un-token-compartido
 Abrir `http://<servidor>:8080`. Analistas en `config/analistas.yaml`.
 Sin API key la app funciona en **modo manual**: descarga un paquete `.md`, se procesa en Claude (o con la skill) y se sube el JSON.
 
-Recomendado: publicar detrás del proxy/SSO de la empresa (la app no tiene login propio) y con HTTPS.
+## Ingreso y permisos
+- Los usuarios se crean en la opción **Usuarios** de la app o por consola: `python -m app.acceso <usuario> "<Nombre>" <total|procesos|desarrollo>`.
+- Se guardan en `config/usuarios.json`, que no se sube a Git. De cada clave solo se guarda su hash.
+- Qué puede usar cada tipo de usuario se define en `app/permisos.py`.
+- La sección 4 está en sus propios archivos: `app/seccion4.py` y `app/static/seccion4.*`.
+- Si el runner corre en otro equipo, define el mismo `QA_RUNNER_TOKEN` en el servidor y en ese equipo.
+- Publicar siempre con HTTPS.
+- Al instalar, crea primero un usuario con acceso `total` por consola: sin usuarios nadie puede entrar.
 
 ## Runner local (cada analista, con VPN)
 ```bat

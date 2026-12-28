@@ -88,7 +88,7 @@
     }
 
     document.addEventListener("DOMContentLoaded", async () => {
-        if (!$("iaPanel")) return;
+        if (!puede("ia")) return;
         controles();
         $("iaProveedor").onchange = () => {
             $("iaMsg").textContent = "";
