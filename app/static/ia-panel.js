@@ -24,7 +24,7 @@
         const pendiente = perfil && (perfil.proveedor !== estado.proveedor || $("iaModelo").value !== estado.modelo);
         $("iaSeleccion").hidden = !pendiente;
         $("iaSeleccion").textContent = pendiente
-            ? `Selección pendiente. Pulsa ${tieneClave ? "Guardar" : "Conectar IA"} para usar este modelo en tus análisis.` : "";
+            ? `Selección pendiente. Pulsa ${tieneClave ? "Usar esta IA" : "Conectar IA"} para usar este modelo en tus análisis.` : "";
         $("iaProveedor").disabled = !estado || ocupado;
         $("iaModelo").disabled = !perfil || ocupado;
         $("iaApiKey").disabled = ocupado;
@@ -37,7 +37,7 @@
         $("iaBorrar").disabled = ocupado;
         $("iaProbar").disabled = ocupado || !(tieneClave || claveNueva());
         $("iaGuardar").disabled = ocupado || !(tieneClave || claveNueva());
-        $("iaGuardar").textContent = tieneClave ? "Guardar" : "Conectar IA";
+        $("iaGuardar").textContent = !tieneClave ? "Conectar IA" : claveNueva() ? "Guardar clave" : "Usar esta IA";
     }
 
     function mostrarProveedor(){
@@ -57,7 +57,7 @@
     function mostrarEstado(data, proveedor = data.proveedor){
         estado = data;
         $("iaProveedor").replaceChildren(...estado.proveedores.map(p =>
-            new Option(`${p.nombre} · ${p.tiene_key ? "con clave" : "sin clave"}`, p.proveedor, false, p.proveedor === proveedor)
+            new Option(`${p.nombre} · ${p.tiene_key ? "con clave" : "sin clave"}${p.tiene_key && p.proveedor === estado.proveedor ? " · en uso" : ""}`, p.proveedor, false, p.proveedor === proveedor)
         ));
         $("iaEstado").textContent = estado.conectado ? `Activo · ${estado.nombre} · ${estado.modelo}`
             : estado.caducada ? `Revisa la clave de ${estado.nombre}` : "Ningún proveedor con clave activa";

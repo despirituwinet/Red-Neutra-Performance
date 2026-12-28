@@ -38,6 +38,8 @@ export QA_RUNNER_TOKEN=un-token-compartido
 ./iniciar_servidor.sh        # Windows: iniciar_servidor.bat
 ```
 Abrir `http://<servidor>:8080`. Analistas en `config/analistas.yaml`.
+La IA se configura en la pantalla, en **Proveedor de IA**: pega la API key, pulsa **Conectar IA** y elige proveedor y modelo. Se guarda cifrada en `config/ia.json`; la llave se crea sola en `config/ia.key`. Ninguno de los dos se sube a Git. En la nube hace falta Supabase para que la clave sobreviva a un reinicio.
+
 Sin API key la app funciona en **modo manual**: descarga un paquete `.md`, se procesa en Claude (o con la skill) y se sube el JSON.
 
 ## Ingreso y permisos

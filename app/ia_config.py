@@ -1,6 +1,12 @@
-"""Configuración de IA con una credencial cifrada por proveedor."""
+"""Configuración de IA con una credencial cifrada por proveedor.
+
+Todo se maneja desde el panel de la app. La llave que cifra las credenciales se obtiene sola:
+QA_MASTER_KEY si existe y es válida; en la nube, una derivada de SUPABASE_SERVICE_ROLE_KEY; si no, config/ia.key.
+"""
 from __future__ import annotations
 
+import base64
+import hashlib
 import json
 import os
 import time
@@ -8,12 +14,13 @@ from pathlib import Path
 from threading import RLock
 from typing import Any
 
-from cryptography.fernet import Fernet, InvalidToken
+from cryptography.fernet import Fernet, InvalidToken, MultiFernet
 
 from app import storage
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 CONFIG_FILE = BASE_DIR / "config" / "ia.json"
+LLAVE_FILE = BASE_DIR / "config" / "ia.key"   # fuera de Git
 _LOCK = RLock()
 
 PROVEEDORES = {
@@ -25,7 +32,7 @@ PROVEEDORES = {
     },
     "openai": {
         "nombre": "ChatGPT (OpenAI)",
-        "modelos": ["gpt-4o", "gpt-4o-mini", "gpt-4-turbo"],
+        "modelos": ["gpt-6-luna", "gpt-6.1-terra"],
         "url_base": "https://api.openai.com/v1",
         "variable": "OPENAI_API_KEY",
     },
@@ -47,14 +54,37 @@ def validar_proveedor(proveedor: str) -> None:
         raise ConfigIAError("Selecciona OpenAI, DeepSeek o Claude.")
 
 
-def _fernet() -> Fernet:
-    key = os.getenv("QA_MASTER_KEY", "").strip()
-    if not key:
-        raise ConfigIAError("Configura QA_MASTER_KEY en el servidor para guardar las claves.")
+def _llave_valida(llave: bytes) -> bool:
     try:
-        return Fernet(key.encode())
+        return bool(Fernet(llave))
+    except ValueError:
+        return False
+
+
+def _fernet(crear: bool = False) -> MultiFernet:
+    """Cifra con la primera llave y descifra con cualquiera de las disponibles."""
+    llaves = []
+    if (key := os.getenv("QA_MASTER_KEY", "").strip()) and _llave_valida(key.encode()):
+        llaves.append(key.encode())
+    if storage.nube():   # el disco de la nube se borra al reiniciar: la llave no puede vivir solo ahí
+        llaves.append(base64.urlsafe_b64encode(hashlib.sha256(b"qa-ia:" + storage.KEY.encode()).digest()))
+    if LLAVE_FILE.exists():
+        llaves.append(LLAVE_FILE.read_bytes().strip())
+    elif crear and not llaves:
+        LLAVE_FILE.parent.mkdir(parents=True, exist_ok=True)
+        llaves.append(Fernet.generate_key())
+        with open(os.open(LLAVE_FILE, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb") as f:
+            f.write(llaves[0])
+    if not llaves:
+        raise ConfigIAError("No hay una llave para leer las claves guardadas. Vuelve a pegar la API key.")
+    try:
+        return MultiFernet([Fernet(k) for k in llaves])
     except ValueError as exc:
-        raise ConfigIAError("QA_MASTER_KEY no tiene el formato esperado.") from exc
+        raise ConfigIAError("El archivo config/ia.key está dañado. Bórralo y vuelve a pegar la API key.") from exc
+
+
+def _huella(api_key: str) -> str:
+    return hashlib.sha256(api_key.encode()).hexdigest()[:16]
 
 
 def _leer() -> dict[str, Any]:
@@ -105,7 +135,8 @@ def _config(data: dict[str, Any], proveedor: str) -> dict[str, Any]:
         "modelo": raw.get("modelo") or modelo_default or conf["modelos"][0],
         "api_key": api_key,
         "clave_guardada": bool(raw.get("api_key_cifrada")),
-        "caducada": bool(raw.get("caducada", False)),
+        # solo si la clave rechazada es la que se usa ahora
+        "caducada": bool(raw.get("caducada")) and raw.get("huella_caducada", _huella(api_key)) == _huella(api_key),
         "error_caducada": raw.get("error_caducada", ""),
     }
 
@@ -152,7 +183,7 @@ def guardar(proveedor: str, modelo: str, api_key: str) -> None:
         opciones = data["proveedores"].setdefault(proveedor, {})
         if api_key:
             opciones.update(
-                api_key_cifrada=_fernet().encrypt(api_key.encode()).decode(),
+                api_key_cifrada=_fernet(crear=True).encrypt(api_key.encode()).decode(),
                 caducada=False,
                 error_caducada="",
             )
@@ -181,5 +212,5 @@ def marcar_caducada(proveedor: str, api_key: str, error: str = "401") -> None:
         if _config(data, proveedor)["api_key"] != api_key:
             return
         perfil = data["proveedores"].setdefault(proveedor, {})
-        perfil.update(caducada=True, error_caducada=error)
+        perfil.update(caducada=True, error_caducada=error, huella_caducada=_huella(api_key))
         _escribir(data)

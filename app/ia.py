@@ -52,16 +52,13 @@ def _solicitar_json(cfg: dict, mensajes: list[dict], esquema: dict, limite: int,
     if not api_key:
         raise IAError("Pega una API key para conectar este proveedor.")
     url = ia_config.PROVEEDORES[proveedor]["url_base"]
-    formato = {"type": "json_object"}
-    if proveedor == "anthropic":
-        formato = {"type": "json_schema", "json_schema": {
-            "name": "resultado_qa", "strict": True, "schema": esquema}}
-    opciones = {"max_completion_tokens" if proveedor == "openai" else "max_tokens": limite}
-    if proveedor != "anthropic":
-        opciones["temperature"] = TEMPERATURA
     if proveedor == "deepseek":
-        opciones["extra_body"] = {"thinking": {"type": "disabled"}}
-    cliente_opts = {"timeout": 20, "max_retries": 0} if prueba else {}
+        formato = {"type": "json_object"}
+        opciones = {"max_tokens": limite, "temperature": TEMPERATURA, "extra_body": {"thinking": {"type": "disabled"}}}
+    else:   # Claude y GPT-6 razonan antes de responder: gastan parte del límite y no aceptan temperature
+        formato = {"type": "json_schema", "json_schema": {"name": "resultado_qa", "strict": True, "schema": esquema}}
+        opciones = {"max_completion_tokens" if proveedor == "openai" else "max_tokens": limite * 2}
+    cliente_opts = {"timeout": 60, "max_retries": 0} if prueba else {}
     try:
         with OpenAI(api_key=api_key, base_url=url, **cliente_opts) as client:
             response = client.chat.completions.create(
@@ -83,6 +80,8 @@ def _solicitar_json(cfg: dict, mensajes: list[dict], esquema: dict, limite: int,
     uso = response.usage
     if uso:
         log(f"API {proveedor}: {uso.prompt_tokens} tokens de entrada, {uso.completion_tokens} de salida")
+    if response.choices and response.choices[0].finish_reason == "length":
+        raise IAError("La respuesta del modelo quedó cortada por su longitud. Prueba con otro modelo o divide el DFT.")
     texto = response.choices[0].message.content if response.choices else None
     try:
         resultado = json.loads(texto or "")
@@ -99,7 +98,7 @@ def probar_conexion(proveedor: str, modelo: str, api_key: str) -> str:
     esquema = {"type": "object", "properties": {"ok": {"type": "boolean"}},
                "required": ["ok"], "additionalProperties": False}
     resultado = _solicitar_json(cfg, [{"role": "user", "content": 'Responde únicamente el JSON {"ok":true}.'}],
-                               esquema, 128, lambda _: None, prueba=True)
+                               esquema, 1024, lambda _: None, prueba=True)
     if resultado.get("ok") is not True:
         raise IAError("El modelo respondió, pero no confirmó la prueba de conexión.")
     return f"Conexión correcta con {ia_config.PROVEEDORES[proveedor]['nombre']} · {modelo}."

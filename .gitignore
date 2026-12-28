@@ -7,6 +7,7 @@ venv/
 # Entorno y secretos
 .env
 config/ia.json
+config/ia.key
 config/usuarios.json
 config/usuarios.tmp
 

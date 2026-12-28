@@ -24,7 +24,7 @@
         $('go').textContent = m === 'manual' ? 'Preparar paquete de análisis' : 'Generar testsuite';
         if (!t) return;
         if (m === 'manual') { t.textContent = 'La app prepara un paquete para que lo analices con la IA que prefieras.'; return; }
-        if (m === 'api' && !listo) t.textContent = '⚠️ No hay API Key válida. Configúrala en el paso 5 o cambia a Claude Code.';
+        if (m === 'api' && !listo) t.textContent = '⚠️ No hay API Key válida. Configúrala en el panel de IA, arriba, o elige otra opción.';
         else if (m === 'api') t.textContent = 'Se usará la API Key guardada. Si falla, el proyecto queda en esperando_manual.';
         else t.textContent = 'Se usará el comando de Claude Code en tu máquina.';
     }
@@ -39,7 +39,7 @@
         an.add(new Option(SIN,''));CFG.analistas.forEach(a=>{an.add(new Option(a,a));asg.add(new Option(a,a))});asg.add(new Option(SIN,''));
         $('afd').value=CFG.hoy;
         const info=$('iaInfo');info.hidden=!puede('ia');
-        info.innerHTML=`<span>El análisis del DFT usa el <b>motor seleccionado</b> en el paso 1. Configura la API Key en el paso 5 o usa Claude Code local.</span>`;
+        info.innerHTML=`<span>El análisis del DFT usa el <b>motor seleccionado</b> en el paso 1. Configura la API Key en el panel de IA o usa Claude Code local.</span>`;
         await cargarProyectos(localStorage.getItem('qa_proy')||'');
         cmdRunner();
         actualizarMotorTxt();
