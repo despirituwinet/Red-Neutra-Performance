@@ -5,7 +5,8 @@ import json
 import os
 from typing import Callable
 
-from openai import OpenAI, AuthenticationError, RateLimitError, APIStatusError, APIConnectionError
+import httpx
+from openai import OpenAI, AuthenticationError, RateLimitError, APIStatusError, APIError
 from app import prompts, ia_config
 
 TEMPERATURA = float(os.getenv("QA_TEMPERATURA", "0.2"))
@@ -46,23 +47,37 @@ def disponible(cfg: dict | None = None) -> tuple[bool, str]:
     return False, "No hay API key configurada: se usará el modo manual"
 
 
-def _solicitar_json(cfg: dict, mensajes: list[dict], esquema: dict, limite: int,
+def _recibir(client: OpenAI, **peticion) -> tuple[str, str | None, object]:
+    """Lee la respuesta por partes: una de varios minutos no vence por tiempo de espera."""
+    partes, fin, uso = [], None, None
+    with client.chat.completions.create(stream=True, stream_options={"include_usage": True}, **peticion) as flujo:
+        for parte in flujo:
+            uso = parte.usage or uso
+            for opcion in parte.choices:
+                partes.append(opcion.delta.content or "")
+                fin = opcion.finish_reason or fin
+    return "".join(partes), fin, uso
+
+
+def _solicitar_json(cfg: dict, mensajes: list[dict], esquema: dict, limite: int | None,
                    log: Callable[[str], None], *, prueba: bool = False) -> dict:
     proveedor, modelo, api_key = cfg["proveedor"], cfg["modelo"], cfg["api_key"]
     if not api_key:
         raise IAError("Pega una API key para conectar este proveedor.")
     url = ia_config.PROVEEDORES[proveedor]["url_base"]
+    maximo = 64_000 if modelo.startswith("claude-haiku-4-5") else 128_000   # un DFT de 24 RF necesita unos 50 000
     if proveedor == "deepseek":
         formato = {"type": "json_object"}
-        opciones = {"max_tokens": limite, "temperature": TEMPERATURA, "extra_body": {"thinking": {"type": "disabled"}}}
+        opciones = {"max_tokens": limite or maximo, "temperature": TEMPERATURA, "extra_body": {"thinking": {"type": "disabled"}}}
     else:   # Claude y GPT-6 razonan antes de responder: gastan parte del límite y no aceptan temperature
         formato = {"type": "json_schema", "json_schema": {"name": "resultado_qa", "strict": True, "schema": esquema}}
-        opciones = {"max_completion_tokens" if proveedor == "openai" else "max_tokens": limite * 2}
+        opciones = {"max_completion_tokens" if proveedor == "openai" else "max_tokens": limite * 2 if limite else maximo}
+        if proveedor == "openai" and not limite:   # sin tope rige el máximo del modelo y no se reserva cuota por minuto
+            opciones = {}
     cliente_opts = {"timeout": 60, "max_retries": 0} if prueba else {}
     try:
         with OpenAI(api_key=api_key, base_url=url, **cliente_opts) as client:
-            response = client.chat.completions.create(
-                model=modelo, messages=mensajes, response_format=formato, **opciones)
+            texto, fin, uso = _recibir(client, model=modelo, messages=mensajes, response_format=formato, **opciones)
     except AuthenticationError:
         if not prueba:
             ia_config.marcar_caducada(proveedor, api_key)
@@ -74,17 +89,15 @@ def _solicitar_json(cfg: dict, mensajes: list[dict], esquema: dict, limite: int,
                   403: "La clave no tiene permiso para este modelo.",
                   404: "El modelo elegido no está disponible."}.get(e.status_code, "Intenta de nuevo.")
         raise IAError(f"El proveedor respondió HTTP {e.status_code}. {motivo}") from None
-    except APIConnectionError:
-        raise IAError("El servidor no pudo conectarse con el proveedor.") from None
+    except (APIError, httpx.TransportError):
+        raise IAError("El servidor no pudo conectarse con el proveedor o se cortó la conexión.") from None
 
-    uso = response.usage
     if uso:
         log(f"API {proveedor}: {uso.prompt_tokens} tokens de entrada, {uso.completion_tokens} de salida")
-    if response.choices and response.choices[0].finish_reason == "length":
+    if fin == "length":
         raise IAError("La respuesta del modelo quedó cortada por su longitud. Prueba con otro modelo o divide el DFT.")
-    texto = response.choices[0].message.content if response.choices else None
     try:
-        resultado = json.loads(texto or "")
+        resultado = json.loads(texto)
     except json.JSONDecodeError as e:
         raise IAError("El modelo no devolvió una respuesta JSON válida.") from e
     if not isinstance(resultado, dict):
@@ -110,7 +123,7 @@ def _llamar(md: str, instruccion: str, esquema: dict, log: Callable[[str], None]
         {"role": "system", "content": prompts.SISTEMA},
         {"role": "user", "content": f"{prompts.documentos(md, anexos)}\n\n{instruccion}"},
     ]
-    return _solicitar_json(cfg if cfg is not None else ia_config.cargar(), mensajes, esquema, 16384, log)
+    return _solicitar_json(cfg if cfg is not None else ia_config.cargar(), mensajes, esquema, None, log)
 
 
 def analizar(md: str, log, *, cfg: dict | None = None, anexos: str = "") -> dict:
