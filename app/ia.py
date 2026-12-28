@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+from difflib import get_close_matches
 from typing import Callable
 
 import httpx
@@ -14,6 +15,10 @@ MODELO_ENV = os.getenv("QA_IA_MODELO", "deepseek-chat")
 
 
 class IAError(RuntimeError):
+    pass
+
+
+class IAFormatoError(IAError):
     pass
 
 
@@ -47,6 +52,85 @@ def disponible(cfg: dict | None = None) -> tuple[bool, str]:
     return False, "No hay API key configurada: se usará el modo manual"
 
 
+# Sin estos campos el resultado no sirve; los demás, si faltan, quedan vacíos.
+_ESENCIALES = {"analisis", "requerimientos", "criterios", "parametros", "valores", "casos", "modificados", "nuevos",
+               "retirados", "elementos", "rf", "id", "escenario", "pasos", "texto", "nombre"}
+
+
+def _ajustar(dato, esquema: dict, ruta: str, graves: list[str], leves: list[str]):
+    """Lleva la respuesta al esquema y anota lo que falta (DeepSeek no garantiza el formato pedido)."""
+    tipo = esquema["type"]
+    if isinstance(tipo, list):
+        return dato if isinstance(dato, str) else None
+    if tipo == "string":
+        if isinstance(dato, dict):
+            graves.append(ruta)
+            return ""
+        texto = "; ".join(map(str, dato)) if isinstance(dato, list) else "" if dato is None else str(dato)
+        opciones = esquema.get("enum")
+        if opciones and texto not in opciones:
+            leves.append(ruta)
+            parecida = get_close_matches(texto.strip().capitalize(), opciones, 1)
+            return parecida[0] if parecida else "Media" if "Media" in opciones else opciones[-1]
+        return texto
+    if tipo == "array":
+        if not isinstance(dato, list):
+            graves.append(ruta)
+            return []
+        return [_ajustar(d, esquema["items"], f"{ruta}[{i}]", graves, leves) for i, d in enumerate(dato, 1)]
+    if tipo != "object":
+        return dato
+    if not isinstance(dato, dict):
+        graves.append(ruta)
+        dato = {}
+    salida = {}
+    for clave, sub in esquema["properties"].items():
+        aqui = f"{ruta}.{clave}".lstrip(".")
+        if clave in dato:
+            salida[clave] = _ajustar(dato[clave], sub, aqui, graves, leves)
+        else:
+            (graves if clave in _ESENCIALES else leves).append(aqui)
+            vacio = {"array": [], "object": {}}.get(sub["type"] if isinstance(sub["type"], str) else "", None)
+            salida[clave] = _ajustar(vacio, sub, aqui, [], [])
+    return salida
+
+
+def _solicitar_deepseek(cfg: dict, mensajes: list[dict], esquema: dict, limite: int | None,
+                        log: Callable[[str], None]) -> dict:
+    """DeepSeek no recibe el esquema por la API: va escrito en el mensaje y la respuesta se revisa aquí."""
+    formato = ("\n\nDevuelve un solo objeto JSON con exactamente estas claves y tipos (JSON Schema):\n"
+               + json.dumps(esquema, ensure_ascii=False))
+    aviso = ""
+    for intento in (1, 2):
+        ultimo = {**mensajes[-1], "content": mensajes[-1]["content"] + formato + aviso}
+        graves, leves = [], []
+        try:
+            resultado = _ajustar(_llamar_api(cfg, [*mensajes[:-1], ultimo], esquema, limite, log), esquema, "", graves, leves)
+        except IAFormatoError:
+            if intento == 2:
+                raise
+            graves.append("JSON válido")
+        if not graves:
+            break
+        if intento == 1:
+            log(f"DeepSeek no respetó el formato (falta {', '.join(graves[:3])}). Se pide de nuevo…")
+            aviso = f"\n\nTu respuesta anterior no cumplió el formato. Faltó: {', '.join(graves[:10])}."
+    otros = [g for g in graves if "factores" not in g]
+    if otros:
+        raise IAError(f"DeepSeek no respetó el formato pedido (falta {', '.join(otros[:3])}). Vuelve a intentarlo o usa otro modelo.")
+    if graves:
+        log(f"Aviso: DeepSeek no definió bien {len(graves)} factores; esos RF pueden quedar sin combinaciones Pairwise.")
+    if leves:
+        log(f"Aviso: {len(leves)} campos llegaron vacíos o con otro valor (p. ej. {', '.join(leves[:3])}).")
+    return resultado
+
+
+def _solicitar_json(cfg: dict, mensajes: list[dict], esquema: dict, limite: int | None,
+                    log: Callable[[str], None]) -> dict:
+    solicitar = _solicitar_deepseek if cfg["proveedor"] == "deepseek" else _llamar_api
+    return solicitar(cfg, mensajes, esquema, limite, log)
+
+
 def _recibir(client: OpenAI, **peticion) -> tuple[str, str | None, object]:
     """Lee la respuesta por partes: una de varios minutos no vence por tiempo de espera."""
     partes, fin, uso = [], None, None
@@ -59,8 +143,8 @@ def _recibir(client: OpenAI, **peticion) -> tuple[str, str | None, object]:
     return "".join(partes), fin, uso
 
 
-def _solicitar_json(cfg: dict, mensajes: list[dict], esquema: dict, limite: int | None,
-                   log: Callable[[str], None], *, prueba: bool = False) -> dict:
+def _llamar_api(cfg: dict, mensajes: list[dict], esquema: dict, limite: int | None,
+                log: Callable[[str], None], *, prueba: bool = False) -> dict:
     proveedor, modelo, api_key = cfg["proveedor"], cfg["modelo"], cfg["api_key"]
     if not api_key:
         raise IAError("Pega una API key para conectar este proveedor.")
@@ -99,9 +183,9 @@ def _solicitar_json(cfg: dict, mensajes: list[dict], esquema: dict, limite: int 
     try:
         resultado = json.loads(texto)
     except json.JSONDecodeError as e:
-        raise IAError("El modelo no devolvió una respuesta JSON válida.") from e
+        raise IAFormatoError("El modelo no devolvió una respuesta JSON válida.") from e
     if not isinstance(resultado, dict):
-        raise IAError("El modelo no devolvió un objeto JSON.")
+        raise IAFormatoError("El modelo no devolvió un objeto JSON.")
     return resultado
 
 
@@ -110,8 +194,8 @@ def probar_conexion(proveedor: str, modelo: str, api_key: str) -> str:
     cfg.update(modelo=modelo, api_key=api_key or cfg["api_key"])
     esquema = {"type": "object", "properties": {"ok": {"type": "boolean"}},
                "required": ["ok"], "additionalProperties": False}
-    resultado = _solicitar_json(cfg, [{"role": "user", "content": 'Responde únicamente el JSON {"ok":true}.'}],
-                               esquema, 1024, lambda _: None, prueba=True)
+    resultado = _llamar_api(cfg, [{"role": "user", "content": 'Responde únicamente el JSON {"ok":true}.'}],
+                             esquema, 1024, lambda _: None, prueba=True)
     if resultado.get("ok") is not True:
         raise IAError("El modelo respondió, pero no confirmó la prueba de conexión.")
     return f"Conexión correcta con {ia_config.PROVEEDORES[proveedor]['nombre']} · {modelo}."
