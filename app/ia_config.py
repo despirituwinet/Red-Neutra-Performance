@@ -26,7 +26,7 @@ _LOCK = RLock()
 PROVEEDORES = {
     "deepseek": {
         "nombre": "DeepSeek",
-        "modelos": ["deepseek-flash", "deepseek-v4-pro"],
+        "modelos": ["deepseek-flash", "deepseek-v4-pro", "deepseek-chat"],
         "url_base": "https://api.deepseek.com/v1",
         "variable": "DEEPSEEK_API_KEY",
     },
