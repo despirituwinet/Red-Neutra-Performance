@@ -1,7 +1,7 @@
 """Testsuite en Excel con el formato oficial (Hoja1 de 15 columnas + hojas de apoyo).
 
 Reglas: estados PASS / FAIL / PENDIENTE; columna K "Automatizado Si / No" solo Si/No;
-columna L "Minutos Estimados" = 480 min / 20 casos por día (las testsuites sin esa columna, o con ella en horas, se
+columna L "Horas Estimadas" = 8 h / 20 casos por día (las testsuites sin esa columna, o con ella en minutos, se
 actualizan solas);
 toda observación o cambio se agrega al campo Observaciones con su fecha (nunca se borra historial).
 """
@@ -20,15 +20,15 @@ from openpyxl.worksheet.datavalidation import DataValidation
 
 COLUMNAS = ["Caso", "RF / CA / RN Asociado", "Escenario", "Pasos Gherkin", "Estado", "Observaciones",
             "Asignado", "Fecha inicio real", "Fecha fin real", "Criticidad", "Automatizado Si / No",
-            "Minutos Estimados", "Pasos ejecutados", "Resultado real / causa", "Evidencia marcada"]
+            "Horas Estimadas", "Pasos ejecutados", "Resultado real / causa", "Evidencia marcada"]
 ANCHOS = [11, 16, 40, 60, 12, 50, 12, 13, 13, 10, 14, 11, 52, 60, 50]
-TIEMPO = COLUMNAS.index("Minutos Estimados")       # posición desde 0 (columna L)
-TITULO_HORAS = "Horas Estimadas"                  # título anterior de la columna L: se convierte a minutos
+TIEMPO = COLUMNAS.index("Horas Estimadas")         # posición desde 0 (columna L)
+TITULO_MINUTOS = "Minutos Estimados"              # la columna L estuvo un tiempo en minutos: se convierte a horas
 COLUMNAS_SIN_TIEMPO = COLUMNAS[:TIEMPO] + COLUMNAS[TIEMPO + 1:]   # formato anterior, que se sigue aceptando
 ULTIMA = openpyxl.utils.get_column_letter(len(COLUMNAS))
-MINUTOS_POR_CASO = 8 * 60 / 20                     # 20 casos por día de 8 horas
-MINUTOS_ANTERIORES = (8 * 60 / 17,)                # valores en minutos que puso la app antes: se actualizan solos
-HORAS_AUTOMATICAS = (8 / 15, 8 / 17)               # valores en horas que puso la app antes
+HORAS_POR_CASO = 8 / 20                            # 20 casos por día de 8 horas
+HORAS_ANTERIORES = (8 / 15, 8 / 17)                # valores que puso la app antes: se actualizan solos
+MINUTOS_ANTERIORES = (480 / 17, 480 / 20)          # los mismos, cuando la columna estaba en minutos
 ESTADOS = ("PASS", "FAIL", "PENDIENTE")
 VERDE = PatternFill("solid", fgColor="00463C")
 CAB = Font(bold=True, color="FFFFFF")
@@ -83,7 +83,7 @@ def crear(destino: Path, proyecto: dict, analisis: dict, casos: list[dict], comb
     for c in casos:
         obs = [linea_obs(c["observacion_dft"], "Observación DFT")] if c.get("observacion_dft") else []
         ws.append([c["id"], c["referencias"], c["escenario"], gherkin_texto(c["pasos"], c["resultado_esperado"]),
-                   "PENDIENTE", "\n".join(obs), "", None, None, c["criticidad"], "No", MINUTOS_POR_CASO, "", "", ""])
+                   "PENDIENTE", "\n".join(obs), "", None, None, c["criticidad"], "No", HORAS_POR_CASO, "", "", ""])
     _completar_tiempo(ws)
     _formato_cuerpo(ws)
     n = ws.max_row
@@ -157,42 +157,44 @@ def _pintar_estado(celda):
         celda.fill = PatternFill("solid", fgColor=color)
 
 
-# ------------------------------------------------------------------ columna Minutos Estimados
+# ------------------------------------------------------------------ columna Horas Estimadas
 def _titulo_tiempo(cabecera) -> str:
-    """Título de la columna L si es la del tiempo estimado (en minutos o en horas); vacío si no la tiene."""
+    """Título de la columna L si es la del tiempo estimado (en horas o en minutos); vacío si no la tiene."""
     titulo = str(cabecera[TIEMPO] or "").strip().lower() if len(cabecera) > TIEMPO else ""
-    return next((t for t in (COLUMNAS[TIEMPO], TITULO_HORAS) if t.lower() == titulo), "")
+    return next((t for t in (COLUMNAS[TIEMPO], TITULO_MINUTOS) if t.lower() == titulo), "")
 
 
 def _es_numero(valor) -> bool:
     return isinstance(valor, (int, float)) and not isinstance(valor, bool)
 
 
-def _horas_a_minutos(ws):
-    """Convierte la columna L de horas a minutos: lo que calculó la app se recalcula y lo escrito a mano se pasa a minutos."""
+def _es_alguno(valor, numeros) -> bool:
+    return _es_numero(valor) and any(abs(valor - n) < 1e-9 for n in numeros)   # Excel redondea el último decimal
+
+
+def _minutos_a_horas(ws):
+    """Convierte la columna L de minutos a horas: lo que calculó la app se recalcula y lo escrito a mano se divide entre 60."""
     ws.cell(1, TIEMPO + 1).value = COLUMNAS[TIEMPO]
     for f in range(2, ws.max_row + 1):
         c = ws.cell(f, TIEMPO + 1)
         if _es_numero(c.value):
-            automatico = any(abs(c.value - h) < 1e-9 for h in HORAS_AUTOMATICAS)   # Excel redondea el último decimal
-            c.value = MINUTOS_POR_CASO if automatico else round(c.value * 60, 6)
-            c.number_format = "0"
+            c.value = HORAS_POR_CASO if _es_alguno(c.value, MINUTOS_ANTERIORES) else c.value / 60
+            c.number_format = "0.00"
         elif isinstance(c.value, str) and c.value.startswith("="):
-            c.value = f"=({c.value[1:]})*60"
-            c.number_format = "0"
+            c.value = f"=({c.value[1:]})/60"
+            c.number_format = "0.00"
 
 
 def _completar_tiempo(ws) -> bool:
-    """Pone los minutos a los casos sin valor o con uno que calculó la app antes. No cambia lo escrito a mano."""
+    """Pone las horas a los casos sin valor o con uno que calculó la app antes. No cambia lo escrito a mano."""
     cambio = False
     for fila in ws.iter_rows(min_row=2, min_col=1, max_col=TIEMPO + 1):
         c = fila[TIEMPO]
-        anterior = _es_numero(c.value) and any(abs(c.value - m) < 1e-9 for m in MINUTOS_ANTERIORES)
-        if fila[0].value and (c.value in (None, "") or anterior):
-            c.value = MINUTOS_POR_CASO
+        if fila[0].value and (c.value in (None, "") or _es_alguno(c.value, HORAS_ANTERIORES)):
+            c.value = HORAS_POR_CASO
             cambio = True
-        if _es_numero(c.value) and abs(c.value - MINUTOS_POR_CASO) < 1e-9:
-            c.number_format = "0"
+        if _es_alguno(c.value, (HORAS_POR_CASO,)):
+            c.number_format = "0.00"
     return cambio
 
 
@@ -257,8 +259,8 @@ def _preparar(wb) -> bool:
         if not titulo:
             _insertar_tiempo(ws)
             cambio = True
-        elif titulo == TITULO_HORAS:
-            _horas_a_minutos(ws)
+        elif titulo == TITULO_MINUTOS:
+            _minutos_a_horas(ws)
             cambio = True
         cambio |= _completar_tiempo(ws)
     return cambio
@@ -273,7 +275,7 @@ def _abrir(ruta: Path):
 
 
 def completar(ruta: Path) -> bool:
-    """Agrega Minutos Estimados a una testsuite, o la convierte si estaba en horas. Devuelve si el archivo cambió."""
+    """Agrega Horas Estimadas a una testsuite, o la convierte si estaba en minutos. Devuelve si el archivo cambió."""
     wb = openpyxl.load_workbook(ruta)
     if not _preparar(wb):
         return False
@@ -293,7 +295,7 @@ def validar(ruta: Path) -> list[str]:
         return ["Falta la hoja 'Hoja1' con los casos"]
     cab = [str(c.value or "").strip() for c in wb["Hoja1"][1]]
     titulo = _titulo_tiempo(cab)
-    if titulo:   # vale en minutos o en horas (se convierte al guardarla)
+    if titulo:   # vale en horas o en minutos (se convierte al guardarla)
         cab[TIEMPO] = COLUMNAS[TIEMPO]
     esperadas = COLUMNAS if titulo else COLUMNAS_SIN_TIEMPO
     cab = cab[:len(esperadas)]
@@ -483,7 +485,7 @@ def aplicar_version(ruta: Path, n: int, res: dict, combos: dict, items: list[dic
         if c.get("observacion_dft"):
             obs.append(linea_obs(c["observacion_dft"], "Observación DFT"))
         ws.append([c["id"], c["referencias"], c["escenario"], gherkin_texto(c["pasos"], c["resultado_esperado"]),
-                   "PENDIENTE", "\n".join(obs), "", None, None, c["criticidad"], "No", MINUTOS_POR_CASO, "", "", ""])
+                   "PENDIENTE", "\n".join(obs), "", None, None, c["criticidad"], "No", HORAS_POR_CASO, "", "", ""])
     _completar_tiempo(ws)
     _formato_cuerpo(ws)
     _ampliar_hoja1(ws)

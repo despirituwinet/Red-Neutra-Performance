@@ -223,7 +223,7 @@ def cancelar_version(slug: str):
 
 
 def _completar_testsuite(p: Proyecto):
-    """Los proyectos creados antes de la columna Minutos Estimados (o con ella en horas) la reciben al descargar su testsuite."""
+    """Los proyectos creados antes de la columna Horas Estimadas (o con ella en minutos) la reciben al descargar su testsuite."""
     f = p.testsuite
     if not f:
         return
