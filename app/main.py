@@ -317,17 +317,11 @@ def casos(slug: str):
 def automatizar(slug: str):
     p = buscar(slug)
     requiere(p, "aprobado", "automatizado")
-    logs = []
     with lock(slug):
         try:
-            res = automatizacion.generar(p, logs.append)
+            return automatizacion.aplicar(p)
         except testsuite.ExcelAbierto as e:
             raise HTTPException(423, str(e))
-        storage.subir(p.dir / "casos")
-        storage.sincronizar_archivo(p.testsuite)
-        p.data.update(etapa="automatizado", automatizacion=res)
-        p.guardar()
-    return res
 
 
 @app.get("/api/proyectos/{slug}/automatizacion")
@@ -421,9 +415,8 @@ def ejecutar(slug: str, e: Ejecutar):
         raise HTTPException(409, f"Estos casos aún no tienen todos sus pasos programados: {', '.join(no_auto[:10])}")
     cred = {k: v for k, v in (e.credenciales or {}).items()
             if k in ("BASE_URL", "APP_USER", "APP_PASSWORD", "DB_HOST", "DB_PORT", "DB_USER", "DB_PASSWORD")} or None
-    if cred:
-        p.data["credenciales"] = cred
-        p.guardar()
+    if not e.demo and not ejecucion.CREDENCIALES_SOLO_RUNNER and not (cred or {}).get("BASE_URL"):
+        raise HTTPException(400, "Guarda primero las credenciales de la aplicación (paso 5)")
     t = ejecucion.crear(p, e.casos, e.analista, e.video, e.demo, cred)
     return {k: v for k, v in t.items() if k not in ("log", "credenciales")}
 

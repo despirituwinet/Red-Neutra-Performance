@@ -8,7 +8,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from pydantic import BaseModel
 
-from app import storage, testsuite, versiones
+from app import automatizacion, storage, testsuite, versiones
 from app.acceso import usuario_actual
 from app.comun import buscar, guardar_subida, requiere
 from app.estado import hoy, lock
@@ -104,7 +104,16 @@ def aprobar(slug: str, a: Aprobacion, u: dict = Depends(usuario_actual)):
     with lock(slug):
         testsuite.escribir_aprobacion(p.testsuite, a.analista_funcional, u["nombre"], nota)
         storage.sincronizar_archivo(p.testsuite)
-        p.data.update(etapa="aprobado", aprobacion={"analista_funcional": a.analista_funcional,
-                                                    "registrado_por": u["nombre"], "fecha": hoy(), "nota": nota})
+        automatizado = p.data["etapa"] == "automatizado"   # los casos no cambiaron: se conserva lo generado
+        p.data.update(etapa="automatizado" if automatizado else "aprobado",
+                      aprobacion={"analista_funcional": a.analista_funcional,
+                                  "registrado_por": u["nombre"], "fecha": hoy(), "nota": nota})
         p.guardar()
-    return p.resumen()
+        aviso = ""
+        if not automatizado:
+            try:
+                automatizacion.aplicar(p)      # aprobar deja los casos listos para ejecutar
+            except Exception as e:             # la aprobación ya quedó registrada
+                print(f"[aprobar] {slug}: no se generó la automatización: {type(e).__name__}: {e}", flush=True)
+                aviso = "Aprobada, pero no se pudo preparar la ejecución. Usa «Generar automatización» en el paso 5."
+    return p.resumen() | {"aviso": aviso}

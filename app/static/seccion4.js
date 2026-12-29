@@ -49,8 +49,9 @@ function crearSeccion4({$,esc,api,post,toast,proyecto,cambiarProyecto,casos,reca
     };
     $('apr').onclick=async()=>{
         if(!$('afn').value.trim()){$('afn').focus();return toast('Indica el analista funcional que aprueba')}
-        try{cambiarProyecto(await post(`/api/proyectos/${proyecto().slug}/aprobar`,{analista_funcional:$('afn').value,acepta_abiertas:$('openOk').checked}));
-            toast('Testsuite aprobada');await recargar()}catch(e){toast(e.message)}
+        try{$('apr').disabled=true;const p=await post(`/api/proyectos/${proyecto().slug}/aprobar`,{analista_funcional:$('afn').value,acepta_abiertas:$('openOk').checked});
+            cambiarProyecto(p);await recargar();toast(p.aviso||'Testsuite aprobada: los casos ya se pueden ejecutar')}catch(e){toast(e.message)}
+        $('apr').disabled=false;
     };
 
     function pintar(obs){

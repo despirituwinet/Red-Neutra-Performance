@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Gestión automatizada QA</title>
   <link rel="stylesheet" href="/static/base.css?v=login1">
-  <link rel="stylesheet" href="/static/app.css?v=login1">
+  <link rel="stylesheet" href="/static/app.css?v=cred1">
   <link rel="stylesheet" href="/static/seccion4.css?v=login1">
 </head>
 <body>
@@ -185,9 +185,28 @@
     <div class="hd"><span class="n">5</span><div><h2>Automatizar casos de prueba</h2><p class="sub">Genera los .feature y ejecuta por analista, RF o caso</p></div><button type="button" class="plg" aria-expanded="true" title="Contraer o desplegar la sección">Contraer ▲</button></div>
     <div class="row mt-0"><button class="pri" id="gen">Generar automatización</button><span class="sub" id="genTxt"></span></div>
     <div class="autres" id="autres" hidden></div>
+    <div class="creds" id="creds">
+      <div class="lhd">
+        <b>Credenciales de la aplicación</b>
+        <span class="sub">El navegador las usará al solicitar una ejecución.</span>
+      </div>
+      <div class="flt">
+        <label>URL de la aplicación<input id="cUrl" placeholder="http://servidor:puerto/app/index.php"></label>
+        <label>Usuario<input id="cUser" autocomplete="off" placeholder="usuario"></label>
+        <label>Contraseña<input id="cPass" type="password" autocomplete="new-password" placeholder="contraseña"></label>
+        <label>DB Host<input id="cDbHost" placeholder="servidor BD"></label>
+        <label>DB Puerto<input id="cDbPort" value="3306"></label>
+        <label>DB Usuario<input id="cDbUser" placeholder="usuario BD"></label>
+        <label>DB Contraseña<input id="cDbPass" type="password" autocomplete="new-password" placeholder="contraseña BD"></label>
+      </div>
+      <div class="row mt-8">
+        <button class="pri" id="saveCreds">Guardar credenciales</button>
+        <button id="clearCreds">Borrar credenciales</button>
+      </div>
+    </div>
     <div class="ded" id="ded" hidden>
       <div class="lhd"><b>Datos de prueba y consultas</b><span class="sub" id="dedTxt"></span></div>
-      <p class="sub">Reemplaza cada POR_DEFINIR por su valor. Un valor vacío significa que el caso deja ese campo sin completar a propósito. Las consultas solo admiten lectura (SELECT). Un caso con datos o consultas pendientes no se puede ejecutar.</p>
+      <p class="sub">Reemplaza cada POR_DEFINIR por su valor. Un valor vacío significa que el caso deja ese campo sin completar a propósito. Las consultas solo admiten lectura (SELECT). Un caso con datos o consultas pendientes se puede ejecutar, pero queda BLOQUEADO al llegar a ese dato.</p>
       <div class="row mt-6"><label class="chk"><input type="checkbox" id="dedSolo" checked> Mostrar solo pendientes</label></div>
       <div id="dedLst"></div>
     </div>
@@ -213,29 +232,6 @@
       <label class="chk"><input type="checkbox" id="optDemo"> Modo demo (contra la página simulada; no actualiza el Excel)</label>
       <label class="chk"><input type="checkbox" id="optVideo"> Grabar video (solo si desarrollo lo pide)</label>
     </div>
-    <div class="creds" id="creds" hidden>
-      <div class="lhd">
-        <b>Credenciales de la aplicación</b>
-        <span class="sub">El navegador las usará al solicitar una ejecución.</span>
-      </div>
-      <div class="flt">
-        <label>URL de la aplicación<input id="cUrl" placeholder="http://servidor:puerto/app/index.php"></label>
-        <label>Usuario<input id="cUser" placeholder="usuario"></label>
-        <label>Contraseña<input id="cPass" type="password" placeholder="contraseña"></label>
-        <label>DB Host<input id="cDbHost" placeholder="servidor BD"></label>
-        <label>DB Puerto<input id="cDbPort" value="3306"></label>
-        <label>DB Usuario<input id="cDbUser" placeholder="usuario BD"></label>
-        <label>DB Contraseña<input id="cDbPass" type="password" placeholder="contraseña BD"></label>
-      </div>
-      <div class="row mt-8">
-        <button class="pri" id="saveCreds">Guardar credenciales</button>
-        <button id="clearCreds">Borrar credenciales</button>
-      </div>
-    </div>
-    <div class="row" id="modCredsRow" hidden>
-      <button id="modCreds">Modificar credenciales</button>
-    </div>
-
     <div class="row">
       <button class="pri" id="runSel" disabled>Ejecutar seleccionados</button>
       <button id="runFail" disabled>Re-ejecutar fallidos (regresión)</button>
@@ -262,6 +258,7 @@
     <div class="vcuerpo">
     <p class="mt-0">Verifica que tienes:</p>
     <ul><li>La <b>VPN</b> conectada para el entorno real.</li><li id="mdlCreds">Las credenciales de WincoreH y BD configuradas para la ejecución.</li><li>El <b>runner local</b> abierto con tu nombre (<code id="mdlCmd"></code>).</li></ul>
+    <p class="warn" id="mdlPend" hidden></p>
     <p class="sub mt-0">Sin esto los casos quedan bloqueados por conexión y no se marcan como defecto.</p>
     <div class="row"><button class="pri" id="mOk">Tengo VPN y credenciales, ejecutar</button><button id="mNo">Cancelar</button></div>
     </div>
@@ -287,8 +284,8 @@
 
 <script id="sesion" type="application/json">{/*SESION*/}</script>
 <script src="/static/sesion.js?v=login1"></script>
-<script src="/static/seccion4.js?v=login2"></script>
-<script src="/static/app.js?v=login1"></script>
+<script src="/static/seccion4.js?v=cred1"></script>
+<script src="/static/app.js?v=cred1"></script>
 <script src="/static/ia-panel.js?v=login1"></script>
 <script src="/static/usuarios.js?v=login1"></script>
 <script src="/static/menu.js?v=login1"></script>

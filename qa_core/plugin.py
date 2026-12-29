@@ -23,7 +23,7 @@ BLOQUEO_RX = re.compile(
     r"net::ERR|ERR_CONNECTION|ERR_NAME_NOT_RESOLVED|ECONNREFUSED|ERR_ADDRESS_UNREACHABLE|"
     r"Can't connect to MySQL|OperationalError|no hay credenciales|KeyError: 'DB_|"
     r"No existe el dato|No existe la consulta|no tiene SQL definido|no tiene campos definidos|"
-    r"faltan valores para|no tiene '-- mock:'|StepDefinitionNotFoundError", re.I)
+    r"faltan valores para|falta 'identificador'|no tiene '-- mock:'|StepDefinitionNotFoundError", re.I)
 
 # Diccionario global: {nodeid_del_test: Evidencia}.
 # Los hooks de pytest-bdd reciben un nodo distinto al del fixture, por eso se comparte aquí.

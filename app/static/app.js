@@ -410,7 +410,6 @@
             catch(x){err.textContent=x.message;err.hidden=false}});
     }
     $('dedSolo').onchange=pintarEditor;
-    $('optDemo').addEventListener('change',()=>{if(!$('optDemo').checked)CASOS.forEach(c=>{if((c.pendientes||[]).length)SEL.delete(c.caso)});pintarLista()});
 
     $('gen').onclick=async()=>{
         $('gen').disabled=true;$('genTxt').textContent='Generando…';
@@ -443,12 +442,14 @@
    <textarea rows="2" data-c="${esc(c.caso)}" placeholder="Ej.: usar el nombre del campo como dice el sistema: 'Tipo proyecto' (no 'Tipo de proyecto' del DFT)"></textarea>
    <div class="row mt-6"><button type="button" data-c="${esc(c.caso)}" data-t="Pauta de automatización">Enviar pauta a Claude</button><button type="button" data-c="${esc(c.caso)}" data-t="Observación">Agregar observación</button><button type="button" data-c="${esc(c.caso)}" data-t="Levantada">Levantar</button></div></div>
   </div></td></tr>`;
+    // Con la testsuite aprobada se ejecuta todo caso programado; si le faltan datos, el runner lo deja BLOQUEADO, no FAIL.
+    const ejecutable=c=>P.etapa==='automatizado'&&c.automatizado==='Si';
     function pintarLista(){
         const activo=$('fAn').value!=='*'||$('fRf').value||$('fQ').value.trim()||$('fAu').value||$('fEs').value;
         $('hint').hidden=!!activo;$('lst').hidden=!activo;
         const fs=filtrados();
         $('cnt').textContent=`${fs.length} casos · ${fs.filter(c=>c.automatizado==='Si').length} automatizados · ${SEL.size} seleccionados`;
-        $('tb').innerHTML=fs.map(c=>{const pd=(c.pendientes||[]).length,ok=c.automatizado==='Si'&&P.etapa==='automatizado'&&(!pd||$('optDemo').checked);return `<tr class="${SEL.has(c.caso)?'sel':''}"><td><input type="checkbox" data-c="${esc(c.caso)}" ${SEL.has(c.caso)?'checked':''} ${ok?'':`disabled title="${pd?'Completa primero: '+esc(c.pendientes.join(', ')):'Aún tiene pasos por programar'}"`} aria-label="Seleccionar ${esc(c.caso)}"></td>
+        $('tb').innerHTML=fs.map(c=>{const pd=(c.pendientes||[]).length,ok=ejecutable(c);return `<tr class="${SEL.has(c.caso)?'sel':''}"><td><input type="checkbox" data-c="${esc(c.caso)}" ${SEL.has(c.caso)?'checked':''} ${ok?'':`disabled title="${P.etapa==='automatizado'?'Aún tiene pasos por programar':'Genera primero la automatización'}"`} aria-label="Seleccionar ${esc(c.caso)}"></td>
  <td data-l="Caso">${esc(c.caso)}</td><td data-l="Escenario">${esc(c.escenario)}</td><td data-l="RF">${esc(c.rf)}</td><td data-l="Asignado">${esc(c.asignado||SIN)}</td>
  <td data-l="Automatizado"><span class="pill ${c.automatizado==='Si'?'si':'no'}">${esc(c.automatizado)}</span>${pd?' <span class="pill pend" title="'+esc(c.pendientes.join(', '))+'">Datos pendientes</span>':''}</td><td data-l="Estado">${pill(c.estado)}</td><td data-l="Observaciones">${(c.observaciones||c.resultado)?`<button type="button" class="vob" data-o="${esc(c.caso)}" aria-expanded="${ABIERTOS.has(c.caso)}">${ABIERTOS.has(c.caso)?'Ocultar ▲':'Ver ▼'}</button>`:'<span class="sub">—</span>'}</td></tr>${ABIERTOS.has(c.caso)?detalleCaso(c):''}`}).join('');
         $('tb').querySelectorAll('.vob').forEach(b=>b.onclick=()=>{const k=b.dataset.o;ABIERTOS.has(k)?ABIERTOS.delete(k):ABIERTOS.add(k);pintarLista()});
@@ -458,12 +459,12 @@
                 toast(b.dataset.t==='Pauta de automatización'?'Pauta registrada: Claude la aplicará al corregir el caso':'Registrada con fecha en Observaciones');
                 CASOS=await api(`/api/proyectos/${P.slug}/casos`);pintarLista()}catch(e){toast(e.message)}});
         $('tb').querySelectorAll('input').forEach(i=>i.onchange=()=>{i.checked?SEL.add(i.dataset.c):SEL.delete(i.dataset.c);pintarLista()});
-        const libre=c=>c.automatizado==='Si'&&(!(c.pendientes||[]).length||$('optDemo').checked);const marcables=fs.filter(libre);
+        const marcables=fs.filter(ejecutable);
         $('all').checked=marcables.length>0&&marcables.every(c=>SEL.has(c.caso));
         $('runSel').disabled=ejecutando||!SEL.size||P.etapa!=='automatizado';
         $('runFail').disabled=ejecutando||!CASOS.some(c=>c.estado==='FAIL'&&c.automatizado==='Si')||P.etapa!=='automatizado';
     }
-    $('all').onchange=()=>{filtrados().filter(c=>c.automatizado==='Si'&&(!(c.pendientes||[]).length||$('optDemo').checked)).forEach(c=>$('all').checked?SEL.add(c.caso):SEL.delete(c.caso));pintarLista()};
+    $('all').onchange=()=>{filtrados().filter(ejecutable).forEach(c=>$('all').checked?SEL.add(c.caso):SEL.delete(c.caso));pintarLista()};
     $('fAn').onchange=pintarLista;
 
     // ---------------------------------------------------------------- sugerencias de búsqueda (#fQ + #sug)
@@ -510,18 +511,12 @@
     function pintarCreds(){
         if(CFG.credenciales_solo_runner){
             $('creds').hidden=true;
-            $('modCredsRow').hidden=true;
             $('mdlCreds').textContent='Configura las credenciales de WincoreH y BD en tu runner local.';
             return;
         }
-        const c=leerCreds(),hay=!!c.url;
-        $('creds').hidden=hay;
-        $('modCredsRow').hidden=!hay;
-        if(hay){
-            $('cUrl').value=c.url||'';$('cUser').value=c.user||'';$('cPass').value=c.pass||'';
-            $('cDbHost').value=c.dbHost||'';$('cDbPort').value=c.dbPort||'3306';
-            $('cDbUser').value=c.dbUser||'';$('cDbPass').value=c.dbPass||'';
-        }
+        const c=leerCreds();
+        Object.entries({cUrl:'url',cUser:'user',cPass:'pass',cDbHost:'dbHost',cDbPort:'dbPort',cDbUser:'dbUser',cDbPass:'dbPass'})
+            .forEach(([id,k])=>$(id).value=c[k]||(k==='dbPort'?'3306':''));
     }
     function credsActuales(){
         return {url:$('cUrl').value.trim(),user:$('cUser').value.trim(),pass:$('cPass').value,
@@ -531,26 +526,32 @@
     $('saveCreds').onclick=()=>{
         const c=credsActuales();
         if(!c.url||!c.user||!c.pass)return toast('URL, usuario y contraseña son obligatorios');
+        if(!/^https?:\/\/\S+$/i.test(c.url))return toast('La URL debe empezar con http:// o https://');
         localStorage.setItem(CK,JSON.stringify(c));toast('Credenciales guardadas en este navegador');pintarCreds();
     };
     $('clearCreds').onclick=()=>{
         if(!confirm('¿Borrar las credenciales guardadas en este navegador?'))return;
         localStorage.removeItem(CK);toast('Credenciales borradas');pintarCreds();
     };
-    $('modCreds').onclick=()=>{localStorage.getItem(CK);$('modCredsRow').hidden=true;$('creds').hidden=false;};
 
     // ---------------------------------------------------------------- ejecución
-    function abrirModal(){ $('mdl').classList.add('on'); $('mOk').focus(); }
+    function abrirModal(casos){
+        const n=$('optDemo').checked?0:CASOS.filter(c=>casos.includes(c.caso)&&(c.pendientes||[]).length).length;
+        $('mdlPend').hidden=!n;$('mdlPend').textContent=n?`${plural(n,'caso seleccionado tiene','casos seleccionados tienen')} datos por completar y quedará${n===1?' BLOQUEADO':'n BLOQUEADOS'} al llegar a ese dato.`:'';
+        $('mdl').classList.add('on'); $('mOk').focus();
+    }
     function cerrarModal(){ $('mdl').classList.remove('on'); }
     $('mNo').onclick=cerrarModal;
 
     async function lanzarEjecucion(casos){
         if(!casos.length)return toast('No hay casos para ejecutar');
         const body={casos,demo:$('optDemo').checked,video:$('optVideo').checked,analista:yo()};
-        if(!CFG.credenciales_solo_runner){
-            const creds=leerCreds();
-            if(!creds.url){$('creds').hidden=false;$('modCredsRow').hidden=true;return toast('Guarda primero las credenciales de la aplicación')}
-            body.credenciales=creds;
+        if(!CFG.credenciales_solo_runner&&!body.demo){
+            const c=leerCreds();
+            if(!c.url){$('creds').scrollIntoView({block:'center'});$('cUrl').focus();return toast('Guarda primero las credenciales de la aplicación')}
+            // Nombres que usan el servidor y el runner. Los vacíos no se envían.
+            body.credenciales=Object.fromEntries(Object.entries({BASE_URL:c.url,APP_USER:c.user,APP_PASSWORD:c.pass,
+                DB_HOST:c.dbHost,DB_PORT:c.dbPort,DB_USER:c.dbUser,DB_PASSWORD:c.dbPass}).filter(([,v])=>v));
         }
         $('exec').hidden=false;$('exTit').textContent='Ejecutando casos…';$('exEst').textContent='';$('exRes').innerHTML='';$('exLog').innerHTML='';$('exLinks').innerHTML='';
         $('exBar').style.width='0';$('exCtl').hidden=true;ejecutando=true;pintarLista();
@@ -619,12 +620,12 @@
     }
     $('runSel').onclick=()=>{
         if(!SEL.size)return toast('Selecciona al menos un caso');
-        abrirModal();$('mOk').onclick=()=>{cerrarModal();lanzarEjecucion([...SEL])};
+        abrirModal([...SEL]);$('mOk').onclick=()=>{cerrarModal();lanzarEjecucion([...SEL])};
     };
     $('runFail').onclick=()=>{
         const fails=CASOS.filter(c=>c.estado==='FAIL'&&c.automatizado==='Si').map(c=>c.caso);
         if(!fails.length)return toast('No hay casos FAIL automatizados');
-        abrirModal();$('mOk').onclick=()=>{cerrarModal();lanzarEjecucion(fails)};
+        abrirModal(fails);$('mOk').onclick=()=>{cerrarModal();lanzarEjecucion(fails)};
     };
     $('dlDef').onclick=()=>location.href=`/api/proyectos/${P.slug}/descargar/defectos`;
 

@@ -35,7 +35,10 @@ def cargar_dato_completo(proyecto_dir: Path, nombre: str) -> dict:
     ident = str(data.get("identificador") or "").strip()
     if not ident or ident == "POR_DEFINIR":
         raise AssertionError(f"{ruta.name}: falta 'identificador' (texto que ubica el registro en la grilla)")
-    data.setdefault("campos", {})
+    data["campos"] = data.get("campos") or {}
+    pend = [k for k, v in data["campos"].items() if v == "POR_DEFINIR"]
+    if pend:
+        raise AssertionError(f"{ruta.name}: faltan valores para {', '.join(pend)}")
     return data
 
 

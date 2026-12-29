@@ -11,7 +11,7 @@ from pathlib import Path
 import parse as parselib
 import yaml
 
-from app import testsuite
+from app import storage, testsuite
 from app.estado import RAIZ, Proyecto
 
 DATO_RX = re.compile(r'datos? "([^"]+)"')
@@ -122,6 +122,16 @@ def generar(p: Proyecto, log=print) -> dict:
            "datos_pendientes": pend_datos, "consultas_pendientes": pend_sql, "features": sorted(por_rf)}
     log(f"Automatización: {res['automatizados']}/{res['casos']} casos con todos sus pasos programados; "
         f"{res['pasos_existentes']}/{res['pasos_total']} frases existen en la biblioteca.")
+    return res
+
+
+def aplicar(p: Proyecto, log=print) -> dict:
+    """Genera la automatización y deja el proyecto listo para ejecutar. Se llama con el lock del proyecto tomado."""
+    res = generar(p, log)
+    storage.subir(p.dir / "casos")
+    storage.sincronizar_archivo(p.testsuite)
+    p.data.update(etapa="automatizado", automatizacion=res)
+    p.guardar()
     return res
 
 
