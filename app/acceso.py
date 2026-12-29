@@ -19,7 +19,7 @@ from fastapi.responses import JSONResponse, RedirectResponse
 from pydantic import BaseModel, Field
 
 from app import permisos
-from app.estado import Proyecto
+from app.estado import Proyecto, analista_actual
 
 ARCHIVO = Path(__file__).resolve().parent.parent / "config" / "usuarios.json"
 COOKIE = "qa_sesion"
@@ -80,7 +80,9 @@ def de_la_sesion(request: Request) -> dict | None:
     datos = leer().get(usuario)
     if not datos or not datos.get("activo"):
         return None
-    return {"usuario": usuario, "nombre": datos["nombre"], "rol": datos["rol"],
+    # Quien tiene acceso total es también analista: firma con su usuario de GitHub (config/analistas.yaml).
+    analista = analista_actual(datos["nombre"]) if permisos.acceso_total(datos["rol"]) else datos["nombre"]
+    return {"usuario": usuario, "nombre": datos["nombre"], "analista": analista, "rol": datos["rol"],
             "temporal": bool(datos.get("temporal")), "secciones": permisos.secciones(datos["rol"])}
 
 

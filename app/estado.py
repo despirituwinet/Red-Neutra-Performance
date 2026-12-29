@@ -53,6 +53,11 @@ def nombres_anteriores() -> dict[str, str]:
     return {str(k).strip().lower(): str(v) for k, v in (_config_analistas().get("nombres_anteriores") or {}).items()}
 
 
+def analista_actual(nombre: str) -> str:
+    """Usuario de GitHub que corresponde a un nombre usado antes; cualquier otro valor queda igual."""
+    return nombres_anteriores().get(str(nombre).strip().lower(), nombre)
+
+
 def slugify(t: str) -> str:
     t = unicodedata.normalize("NFKD", t)
     t = "".join(c for c in t if not unicodedata.combining(c))

@@ -18,7 +18,7 @@ from datetime import datetime
 from pathlib import Path
 
 from app import storage, testsuite
-from app.estado import Proyecto, WORKSPACE, hoy, lock
+from app.estado import Proyecto, WORKSPACE, analista_actual, hoy, lock
 
 CREDENCIALES_SOLO_RUNNER = os.getenv("QA_CREDENCIALES_SOLO_RUNNER", "0") == "1"
 SERVIDOR_EJECUTA = os.getenv("QA_EJECUCION_SERVIDOR", "0") == "1" and not CREDENCIALES_SOLO_RUNNER
@@ -73,7 +73,7 @@ def crear(p: Proyecto, casos: list[str], analista: str, video: bool, demo: bool,
 def siguiente_para(analista: str, runner: str) -> dict | None:
     with _tlock:
         pend = [t for t in TRABAJOS.values() if t["estado"] == "en_cola" and t["modo"] == "runner"
-                and t["analista"] == analista and t.get("orden") != "pausar"]
+                and analista_actual(t["analista"]) == analista_actual(analista) and t.get("orden") != "pausar"]
         if not pend:
             return None
         t = sorted(pend, key=lambda x: x["creado"])[0]

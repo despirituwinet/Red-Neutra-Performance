@@ -15,7 +15,7 @@
         return r.status===204?null:(r.headers.get('content-type')||'').includes('json')?r.json():r;
     }
     const post=(url,body)=>api(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-    const yo=()=>SESION.nombre;   // el analista es quien inició sesión
+    const yo=()=>SESION.analista;   // el analista es quien inició sesión, con su usuario de GitHub
 
     // ---------------------------------------------------------------- motor de análisis
     function motorElegido(){ return document.querySelector('input[name="motor"]:checked')?.value || 'api'; }
