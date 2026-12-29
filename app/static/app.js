@@ -32,15 +32,25 @@
     document.addEventListener('ia:estado', () => actualizarMotorTxt());
 
     // ---------------------------------------------------------------- inicio
+    async function cargarConfig(){
+        for(let i=1;;i++){
+            try{return await api('/api/config')}
+            catch(e){if(i===3)throw e;await new Promise(r=>setTimeout(r,i*500))}
+        }
+    }
+    // Si la configuración no carga, la página sigue funcionando y avisa: antes quedaba sin analistas ni proyectos.
     async function init(){
-        CFG=await api('/api/config');
-        pintarCreds();
-        const an=$('fAn'),asg=$('asgSel');
-        an.add(new Option(SIN,''));CFG.analistas.forEach(a=>{an.add(new Option(a,a));asg.add(new Option(a,a))});asg.add(new Option(SIN,''));
-        $('afd').value=CFG.hoy;
+        try{
+            CFG=await cargarConfig();
+            const an=$('fAn'),asg=$('asgSel');
+            an.add(new Option(SIN,''));CFG.analistas.forEach(a=>{an.add(new Option(a,a));asg.add(new Option(a,a))});asg.add(new Option(SIN,''));
+            $('afd').value=CFG.hoy;
+            pintarCreds();
+        }catch(e){toast('No se cargaron los analistas ni la configuración. Recarga la página (F5). Detalle: '+e.message)}
         const info=$('iaInfo');info.hidden=!puede('ia');
         info.innerHTML=`<span>El análisis del DFT usa el <b>motor seleccionado</b> en el paso 1. Configura la API Key en el panel de IA o usa Claude Code local.</span>`;
-        await cargarProyectos(localStorage.getItem('qa_proy')||'');
+        try{await cargarProyectos(localStorage.getItem('qa_proy')||'')}
+        catch(e){toast('No se cargaron los proyectos. Recarga la página (F5). Detalle: '+e.message)}
         cmdRunner();
         actualizarMotorTxt();
     }
@@ -530,7 +540,7 @@
 
     // ---------------------------------------------------------------- credenciales de la aplicación
     const CK='qa_creds';
-    const leerCreds=()=>{try{return JSON.parse(localStorage.getItem(CK)||'{}')}catch{return{}}};
+    const leerCreds=()=>{try{return JSON.parse(localStorage.getItem(CK))||{}}catch{return{}}};
     function pintarCreds(){
         if(CFG.credenciales_solo_runner){
             $('creds').hidden=true;
