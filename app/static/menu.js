@@ -1,7 +1,10 @@
 // Menú superior: marca la sección visible y se pliega en tablet y móvil.
 {
     const menu = document.getElementById('menu'), boton = document.getElementById('menuBtn');
-    const enlaces = [...menu.querySelectorAll('a:not([hidden])')], seccion = a => document.querySelector(a.getAttribute('href'));
+    const enlaces = [...menu.querySelectorAll('a[href^="#"]:not([hidden])')], seccion = a => document.querySelector(a.getAttribute('href'));
+    if (location.hash === '#githubPanel' && menu.querySelector('a[href="/github"]:not([hidden])')) {
+        location.replace('/github');
+    }
     const abrir = si => { menu.classList.toggle('abierto', si); boton.setAttribute('aria-expanded', String(si)); };
     boton.onclick = () => abrir(!menu.classList.contains('abierto'));
     menu.addEventListener('click', e => { if (e.target.closest('a,button')) abrir(false); });

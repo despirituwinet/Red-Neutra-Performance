@@ -21,7 +21,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, SecretStr
 from starlette.concurrency import run_in_threadpool
 
-from app import acceso, anexos, automatizacion, datos_editor, ejecucion, ia, ia_config, permisos, pipeline, seccion4, storage, testsuite, versiones
+from app import acceso, anexos, automatizacion, datos_editor, ejecucion, github_routes, ia, ia_config, permisos, pipeline, seccion4, storage, testsuite, versiones
 from app.comun import MAX_MB, buscar, guardar_subida, requiere
 from app.estado import Proyecto, analistas, hoy, lock
 
@@ -33,6 +33,7 @@ ejecucion.cargar()
 app.middleware("http")(acceso.filtro)
 app.include_router(acceso.rutas)
 app.include_router(seccion4.rutas)
+app.include_router(github_routes.router)
 
 # Servir /static (app.css, app.js, etc.)
 if STATIC.exists():
@@ -47,8 +48,16 @@ def _plantilla(nombre: str) -> str:
 def inicio(u: dict = Depends(acceso.usuario_actual)):
     storage.sincronizar()
     sesion = json.dumps(u, ensure_ascii=False).replace("<", "\\u003c")
+    github = permisos.acceso_total(u["rol"])
+    enlace_github = '<a href="/github" data-seccion="github">GitHub</a>' if github else ""
     return (_plantilla("index.html").replace("<!-- SECCION 4 -->", _plantilla("seccion4.html"))
+            .replace("<!-- OPCION GITHUB -->", enlace_github)
             .replace("{/*SESION*/}", sesion))
+
+
+@app.get("/github", response_class=HTMLResponse)
+def pagina_github():
+    return _plantilla("github.html")
 
 
 @app.get("/login", response_class=HTMLResponse)

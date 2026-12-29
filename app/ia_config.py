@@ -83,6 +83,12 @@ def _fernet(crear: bool = False) -> MultiFernet:
         raise ConfigIAError("El archivo config/ia.key está dañado. Bórralo y vuelve a pegar la API key.") from exc
 
 
+def cifrado_credenciales(*, crear: bool = False) -> MultiFernet:
+    """Llave de credenciales del servidor, compartida con otros módulos de QA."""
+    with _LOCK:
+        return _fernet(crear=crear)
+
+
 def _huella(api_key: str) -> str:
     return hashlib.sha256(api_key.encode()).hexdigest()[:16]
 

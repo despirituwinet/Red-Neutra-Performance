@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GitHub · Gestión automatizada QA</title>
+  <link rel="stylesheet" href="/static/base.css?v=login1">
+  <link rel="stylesheet" href="/static/app.css?v=proy1">
+  <link rel="stylesheet" href="/static/github.css?v=testsuites10">
+  <script src="/static/github-reportes.js?v=reportes7" defer></script>
+  <script src="/static/github.js?v=testsuites10" defer></script>
+</head>
+<body class="gh-pagina">
+<header class="barra gh-cabecera">
+  <div class="container-fluid barra-in gh-barra">
+    <h1 id="githubTitulo" class="gh-titulo">Gestor de GitHub QA Winet</h1>
+    <a class="gh-volver" href="/">← Volver a QA</a>
+  </div>
+</header>
+<main class="container-fluid gh-modulo" id="githubPanel" aria-labelledby="githubTitulo">
+  <section class="card gh-conexion-card" aria-labelledby="ghConexion">
+    <h2 id="ghConexion">Conexión con GitHub</h2>
+    <div class="gh-sesion" id="ghConectado" hidden>
+      <div class="gh-cuenta"><span class="gh-conectado" id="ghEstadoToken">Token guardado</span><strong id="ghCuenta"></strong></div>
+      <div class="gh-token-acciones">
+        <button type="button" id="ghEditarToken">Editar token</button>
+        <button type="button" id="ghBorrarToken">Borrar token</button>
+      </div>
+    </div>
+    <form id="ghConectar" class="gh-conexion flt" hidden>
+      <label><span id="ghTokenEtiqueta">Token personal de GitHub</span>
+        <input id="ghToken" type="password" autocomplete="new-password" maxlength="300" required aria-describedby="ghTokenInfo">
+      </label>
+      <div class="gh-token-acciones">
+        <button class="pri" id="ghConectarBtn">Guardar y conectar</button>
+        <button type="button" id="ghCancelarToken" hidden>Cancelar</button>
+      </div>
+      <p class="sub wide" id="ghTokenInfo">El servidor guarda el token cifrado para tu usuario de QA.</p>
+    </form>
+    <p class="sub gh-status" id="ghEstado" role="status"></p>
+  </section>
+
+  <fieldset id="ghPanel" class="gh-panel" hidden>
+    <legend class="gh-oculto">Gestión de GitHub</legend>
+    <section class="card gh-configurar" aria-labelledby="ghAlcance">
+      <h2 id="ghAlcance">Repositorio y proyecto</h2>
+      <div class="flt gh-selectores">
+        <div>
+          <label>Repositorio
+            <select id="ghRepo" aria-describedby="ghRepoResumen"></select>
+          </label>
+          <p class="sub gh-repo-resumen" id="ghRepoResumen" role="status"></p>
+        </div>
+        <label>Proyecto de GitHub
+          <select id="ghProyecto"></select>
+        </label>
+      </div>
+      <div class="flt gh-busquedas">
+        <label>Buscar repositorio
+          <input id="ghBuscarRepo" type="search" placeholder="Organización o repositorio" aria-controls="ghRepo">
+        </label>
+        <div class="gh-busqueda-proyecto">
+          <label for="ghBuscarProyecto">Buscar proyecto de GitHub</label>
+          <input id="ghBuscarProyecto" type="search" placeholder="Nombre o código, p. ej. 0020" autocomplete="off"
+                 aria-controls="ghProyectosEncontrados" aria-describedby="ghBusquedaProyectoEstado">
+          <p id="ghBusquedaProyectoEstado" class="sub gh-status" role="status"></p>
+          <ul id="ghProyectosEncontrados" class="gh-proyectos-encontrados" aria-label="Proyectos encontrados"></ul>
+        </div>
+      </div>
+      <p class="gh-avisos" id="ghCatalogoAvisos" role="status"></p>
+      <div class="gh-seccion">
+        <h3>Testsuite</h3>
+        <div class="flt gh-controles gh-testsuites">
+          <div>
+            <label for="ghExcel">Testsuite</label>
+            <div class="gh-testsuite-selector">
+              <select id="ghExcel">
+                <option value="">Selecciona una testsuite</option>
+                <optgroup id="ghExcelAdjuntas" label="Excel guardados" hidden></optgroup>
+                <optgroup id="ghExcelGestion" label="Gestión QA" hidden></optgroup>
+              </select>
+              <button id="ghQuitarExcel" class="del-proy" type="button" hidden>Quitar testsuite</button>
+            </div>
+          </div>
+          <label>Adjuntar y guardar Excel<input id="ghExcelArchivo" type="file" accept=".xlsx,.xls"></label>
+        </div>
+        <p class="sub gh-status" id="ghSuiteEstado" role="status"></p>
+      </div>
+      <details class="gh-filtros">
+        <summary>Filtros del tablero</summary>
+        <div class="flt gh-controles">
+          <label>Épica<select id="ghEpica"></select></label>
+          <label>Feature<select id="ghFeature"></select></label>
+          <div class="gh-historias">
+            <span class="gh-label" id="ghHistoriasEtiqueta">User Stories</span>
+            <details class="gh-multiselect" id="ghHistorias">
+              <summary aria-labelledby="ghHistoriasEtiqueta ghHistoriasResumen">
+                <span id="ghHistoriasResumen">Todas las User Stories</span>
+              </summary>
+              <div class="gh-historias-opciones" id="ghHistoriasOpciones" role="group" aria-labelledby="ghHistoriasEtiqueta"></div>
+            </details>
+          </div>
+          <label>Buscar caso o issue<input id="ghBuscarCaso" type="search" placeholder="CP19-43 o título"></label>
+        </div>
+      </details>
+      <p class="sub" id="ghSeleccion" role="status"></p>
+    </section>
+
+    <h2 class="gh-operaciones">Operaciones de GitHub</h2>
+    <div class="gh-tareas">
+      <section class="card gh-tarea">
+        <h2>Auditoría de estructura</h2>
+        <p class="sub">Cuenta las tareas y los casos CP del tablero por User Story.</p>
+        <button id="ghEstructura" type="button">Auditar estructura</button>
+        <div class="gh-resultado" id="ghEstructuraSalida" hidden></div>
+      </section>
+      <section class="card gh-tarea">
+        <h2>Auditoría de estados</h2>
+        <p class="sub">Compara los estados del Excel con Status y EstadoQA.</p>
+        <button id="ghEstados" type="button">Comparar estados</button>
+        <div class="gh-resultado" id="ghEstadosSalida" hidden></div>
+      </section>
+      <section class="card gh-tarea">
+        <h2>Actualizar estados</h2>
+        <p class="sub">Aplica los estados del Excel. Incluye fechas y hora planificada cuando existen en el Excel y en GitHub.</p>
+        <div class="flt">
+          <label>Status para casos OK<select id="ghStatusOk"></select></label>
+          <label>EstadoQA para casos OK<select id="ghQaOk"></select></label>
+        </div>
+        <div class="row">
+          <button id="ghPreparar" type="button">Ver cambios</button>
+          <button id="ghAplicar" class="pri" type="button">Aplicar en GitHub</button>
+        </div>
+        <div class="gh-resultado" id="ghCambiosSalida" hidden></div>
+      </section>
+      <section class="card gh-tarea">
+        <h2>Subir evidencia</h2>
+        <p class="sub">Publica los PNG en un Release y agrega una vista previa al issue del caso.</p>
+        <div class="gh-carga-evidencias">
+          <label for="ghArchivos">Adjuntar carpeta de evidencias PNG</label>
+          <input id="ghArchivos" type="file" webkitdirectory multiple aria-describedby="ghCarpetaInfo">
+          <p class="sub" id="ghCarpetaInfo">Usa una subcarpeta por caso, por ejemplo CP19-43.</p>
+          <p id="ghCantidadArchivos" role="status"></p>
+          <ul id="ghArchivosPorCaso" aria-label="Imágenes detectadas por caso de prueba" tabindex="0"></ul>
+          <button id="ghPublicar" type="button" disabled>Subir carpeta</button>
+        </div>
+        <div class="gh-resultado" id="ghSubidaSalida" hidden></div>
+      </section>
+      <section class="card gh-tarea">
+        <h2>Auditoría de evidencias</h2>
+        <p class="sub">Revisa los comentarios de los issues CP y detecta enlaces a evidencias.</p>
+        <button id="ghAuditarEvidencias" type="button">Auditar evidencias</button>
+        <div class="gh-resultado" id="ghAuditoriaSalida" hidden></div>
+      </section>
+    </div>
+  </fieldset>
+</main>
+</body>
+</html>

@@ -8,6 +8,7 @@ venv/
 .env
 config/ia.json
 config/ia.key
+config/github_tokens/
 config/usuarios.json
 config/usuarios.tmp
 
