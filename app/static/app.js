@@ -51,9 +51,11 @@
         return P?.testsuite && P.slug===$('proy').value ? rutaTestsuite(P.slug) : '';
     }
     function actualizarDescargaTestsuite(){
-        $('dlXls').disabled=!urlTestsuite();
+        $('dlXls').disabled=$('dlXlsTop').disabled=!urlTestsuite();
     }
     function descargarTestsuite(){const url=urlTestsuite();if(url)location.href=url}
+
+    $('dlXlsTop').onclick=descargarTestsuite;
 
     document.querySelectorAll('.card .plg').forEach(boton=>{
         boton.onclick=()=>{
@@ -65,11 +67,24 @@
 
     async function cargarProyectos(sel){
         const ps=await api('/api/proyectos');const s=$('proy');
-        s.innerHTML=`<option value="">${puede('documentos')?'+ Nuevo proyecto':'Elige un proyecto'}</option>`+ps.map(p=>`<option value="${esc(p.slug)}">${esc(p.nombre)}${p.codigo?' · '+esc(p.codigo):''}</option>`).join('');
+        s.innerHTML=`<option value="">${puede('documentos')?'+ Nuevo proyecto':ps.length?'Elige un proyecto':'Sin proyectos asignados'}</option>`+ps.map(p=>`<option value="${esc(p.slug)}">${esc(p.nombre)}${p.codigo?' · '+esc(p.codigo):''}</option>`).join('');
         s.value=ps.some(p=>p.slug===sel)?sel:'';
         s.onchange=()=>abrir(s.value);
         await abrir(s.value);
     }
+    // Botón eliminar proyecto: solo con acceso total (el servidor aplica la misma regla)
+    $('delProy').onclick=async()=>{
+        const s=$('proy'),slug=s.value;
+        if(!slug)return;
+        if(!confirm(`¿Eliminar el proyecto "${s.selectedOptions[0].text}"? Se borrarán su DFT, testsuite y evidencias. No se puede deshacer.`))return;
+        $('delProy').disabled=true;
+        try{
+            await api(`/api/proyectos/${encodeURIComponent(slug)}`,{method:'DELETE'});
+            toast('Proyecto eliminado');
+            await cargarProyectos('');
+        }catch(e){toast(e.message)}
+        $('delProy').disabled=false;
+    };
 
     // Quita de la pantalla los datos del proyecto anterior en las secciones 3, 4 y 5 (no toca lo guardado).
     function vaciarSecciones(){
@@ -99,6 +114,7 @@
     const ORDEN=['nuevo','procesando','esperando_manual','error','generado','aprobado','automatizado'];
     async function abrir(slug){
         localStorage.setItem('qa_proy',slug);clearInterval(poll);siguiendo=false;
+        $('delProy').hidden=!slug||!puede('documentos');
         clearInterval(expoll);ultimoTrabajo=null;ejecutando=false;$('exec').hidden=true;
         ['c2','c3','c4','c5'].forEach(c=>$(c).classList.add('off'));
         P=null;CASOS=[];SEL.clear();vaciarSecciones();
@@ -129,6 +145,13 @@
         z.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();inp.click()}});
         inp.onchange=()=>{alElegir([...inp.files]);inp.value=''};
     }
+    const TACHO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5m4-5v5"/></svg>';
+    const tacho=(nombre,datos)=>`<button type="button" class="tacho" ${datos} title="Quitar" aria-label="Quitar ${esc(nombre)}">${TACHO}</button>`;
+    $('fquitar').innerHTML=TACHO;
+    $('fquitar').onclick=()=>{
+        if($('pNom').value===archivo?.name.replace(/\.[^.]+$/,''))$('pNom').value='';   // el nombre salió de este archivo
+        archivo=null;$('fbox').hidden=true;$('go').disabled=true;$('drop').focus();
+    };
     zonaCarga('drop','fi',fs=>elegir(fs[0]));
     const ES_DFT=/\.(docx|pdf|md|txt)$/i;
     function elegir(f){
@@ -150,7 +173,7 @@
     function sumar(lista,fs){for(const f of filtrarAnexos(fs))if(!lista.some(x=>mismo(x,f)))lista.push(f)}
     function elegirAdicionales(fs){sumar(ADIC,fs);pintarAdicionales()}
     function pintarAdicionales(){
-        $('anxSel').innerHTML=ADIC.map((f,i)=>`<div class="file"><b>${esc(f.name)}</b><span>${peso(f.size)}</span><button type="button" class="lnk" data-i="${i}" aria-label="Quitar ${esc(f.name)}">Quitar</button></div>`).join('');
+        $('anxSel').innerHTML=ADIC.map((f,i)=>`<div class="file"><b>${esc(f.name)}</b><span>${peso(f.size)}</span>${tacho(f.name,`data-i="${i}"`)}</div>`).join('');
         $('anxSel').querySelectorAll('button').forEach(b=>b.onclick=()=>{ADIC.splice(+b.dataset.i,1);pintarAdicionales()});
     }
     zonaCarga('dropAnx','anxFi',elegirAdicionales);
@@ -179,7 +202,7 @@
     }
     const LECTURA={ok:['okp','Leído'],imagen:['pend','Solo referencia'],sin_lectura:['pend','No se lee'],pendiente:['pend','Por leer']};
     function pintarVersion(){
-        const quitar=(t,k,n)=>`<button type="button" class="lnk" data-t="${t}" data-k="${esc(k)}" aria-label="Quitar ${esc(n)}">Quitar</button>`;
+        const quitar=(t,k,n)=>tacho(n,`data-t="${t}" data-k="${esc(k)}"`);
         $('nvDft').innerHTML=NV.dft?`<div class="file"><b>${esc(NV.dft.name)}</b><span>${peso(NV.dft.size)}</span>${quitar('dft','',NV.dft.name)}</div>`:'';
         const ruta=a=>`/api/proyectos/${encodeURIComponent(P.slug)}/archivo?ruta=${encodeURIComponent('Documento/Anexos/'+a.nombre)}`;
         $('nvAnx').innerHTML=DOC.anexos.filter(a=>!NV.quitar.has(a.id)).map(a=>{const [c,t]=LECTURA[a.lectura]||LECTURA.pendiente;return `<div class="file"><b><a href="${ruta(a)}" download="${esc(a.nombre)}">${esc(a.nombre)}</a> <span class="pill ${c}">${t}</span>${a.detalle?`<br><span class="sub">${esc(a.detalle)}</span>`:''}</b><span>${peso(a.tamano)}</span>${quitar('id',a.id,a.nombre)}</div>`}).join('')

@@ -19,6 +19,7 @@ from fastapi.responses import JSONResponse, RedirectResponse
 from pydantic import BaseModel, Field
 
 from app import permisos
+from app.estado import Proyecto
 
 ARCHIVO = Path(__file__).resolve().parent.parent / "config" / "usuarios.json"
 COOKIE = "qa_sesion"
@@ -96,6 +97,9 @@ async def filtro(request: Request, call_next):
         return RedirectResponse("/login", 303)
     if ruta != "/" and not propia and not permisos.permite(u["rol"], metodo, ruta):
         return JSONResponse({"detail": "Tu usuario no tiene acceso a esta opción"}, 403)
+    slug = permisos.ruta_de_proyecto(ruta)
+    if slug and not permisos.ve_proyecto(u, slug):
+        return JSONResponse({"detail": "No tienes acceso a este proyecto"}, 403)
     request.state.usuario = u
     respuesta = await call_next(request)
     respuesta.headers.setdefault("Cache-Control", "no-store")
@@ -162,7 +166,9 @@ def cambiar_clave(c: ClaveNueva, u: dict = Depends(usuario_actual)):
 @rutas.get("/api/usuarios")
 def usuarios():
     return {"roles": {k: v["nombre"] for k, v in permisos.ROLES.items()},
-            "usuarios": [{"usuario": k} | {c: d.get(c) for c in ("nombre", "rol", "activo", "temporal")}
+            "proyectos": [{"slug": p.slug, "nombre": p.data["nombre"], "codigo": p.data.get("codigo", ""),
+                           "usuarios": permisos.usuarios_de(p.slug)} for p in Proyecto.todos()],
+            "usuarios": [{"usuario": k, "total": permisos.acceso_total(d["rol"])} | {c: d.get(c) for c in ("nombre", "rol", "activo", "temporal")}
                          for k, d in leer().items()]}
 
 
@@ -206,6 +212,21 @@ def cambiar_usuario(usuario: str, c: CambioUsuario, u: dict = Depends(usuario_ac
         raise HTTPException(422, "Acción no válida")
     guardar(usuario, activo=c.accion == "activar")
     _cerrar_sesiones(usuario)
+    return {"ok": True}
+
+
+class ProyectosUsuario(BaseModel):
+    proyectos: list[str]
+
+
+@rutas.put("/api/usuarios/{usuario}/proyectos")
+def proyectos_usuario(usuario: str, c: ProyectosUsuario):
+    datos = leer().get(usuario)
+    if not datos:
+        raise HTTPException(404, "Usuario no encontrado")
+    if permisos.acceso_total(datos["rol"]):
+        raise HTTPException(409, "Este usuario tiene acceso total: ya ve todos los proyectos")
+    permisos.dar_proyectos(usuario, set(c.proyectos))
     return {"ok": True}
 
 

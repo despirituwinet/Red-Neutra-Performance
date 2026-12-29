@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Gestión automatizada QA</title>
   <link rel="stylesheet" href="/static/base.css?v=login1">
-  <link rel="stylesheet" href="/static/app.css?v=cred1">
+  <link rel="stylesheet" href="/static/app.css?v=proy1">
   <link rel="stylesheet" href="/static/seccion4.css?v=login1">
 </head>
 <body>
@@ -31,6 +31,8 @@
       <select id="proy"><option value="">+ Nuevo proyecto</option></select>
     </label>
     <button type="button" id="limpiar" data-seccion="documentos" title="Vacía el formulario para empezar un proyecto nuevo. No borra los proyectos guardados.">Limpiar</button>
+    <button type="button" id="delProy" class="del-proy" hidden title="Eliminar el proyecto seleccionado">Eliminar proyecto</button>
+    <button type="button" id="dlXlsTop" class="descarga-proyecto" data-seccion="testsuite" disabled>Descargar testsuite (.xlsx)</button>
     <h1>Gestión automatizada QA</h1>
   </div>
 </div>
@@ -91,7 +93,7 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 16V4m0 0-4 4m4-4 4 4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
       <div><b>Arrastra el DFT aquí</b> o haz clic para buscarlo</div>
     </label>
-    <div class="file" id="fbox" hidden><b id="fname"></b><span id="fsize"></span></div>
+    <div class="file" id="fbox" hidden><b id="fname"></b><span id="fsize"></span><button type="button" class="tacho" id="fquitar" title="Quitar" aria-label="Quitar el DFT"></button></div>
     </div>
     <div>
     <label class="drop" id="dropAnx" tabindex="0">
@@ -278,6 +280,12 @@
       <p class="warn" id="usuErr" role="alert"></p>
       <div class="temporal" id="usuTemp" role="status" hidden></div>
       <table class="stack"><thead><tr><th>Usuario</th><th>Nombre</th><th>Acceso</th><th>Estado</th><th>Acciones</th></tr></thead><tbody id="usuTb"></tbody></table>
+      <form id="usuProy" class="usu-proy" hidden>
+        <b id="usuProyT"></b>
+        <p class="sub">Marca los proyectos que podrá ver. Los demás no le aparecerán.</p>
+        <div id="usuProyLst"></div>
+        <div class="row mt-8"><button class="pri">Guardar permisos</button><button type="button" id="usuProyNo">Cancelar</button></div>
+      </form>
     </div>
   </div>
 </div>
@@ -285,9 +293,9 @@
 <script id="sesion" type="application/json">{/*SESION*/}</script>
 <script src="/static/sesion.js?v=login1"></script>
 <script src="/static/seccion4.js?v=cred1"></script>
-<script src="/static/app.js?v=cred1"></script>
+<script src="/static/app.js?v=proy1"></script>
 <script src="/static/ia-panel.js?v=login1"></script>
-<script src="/static/usuarios.js?v=login1"></script>
+<script src="/static/usuarios.js?v=proy1"></script>
 <script src="/static/menu.js?v=login1"></script>
 </body>
 </html>

@@ -46,6 +46,8 @@ Sin API key la app funciona en **modo manual**: descarga un paquete `.md`, se pr
 - Los usuarios se crean en la opción **Usuarios** de la app o por consola: `python -m app.acceso <usuario> "<Nombre>" <total|procesos|desarrollo>`.
 - Se guardan en `config/usuarios.json`, que no se sube a Git. De cada clave solo se guarda su hash.
 - Qué puede usar cada tipo de usuario se define en `app/permisos.py`.
+- Un usuario sin acceso total solo ve los proyectos que le asignes: opción **Usuarios**, botón **Proyectos**. Los permisos se guardan en `accesos.json`, dentro de cada proyecto.
+- **Eliminar proyecto** (solo acceso total) borra su carpeta, sus ejecuciones y su copia en Supabase. No se puede deshacer.
 - La sección 4 está en sus propios archivos: `app/seccion4.py` y `app/static/seccion4.*`.
 - Si el runner corre en otro equipo, define el mismo `QA_RUNNER_TOKEN` en el servidor y en ese equipo.
 - Publicar siempre con HTTPS.

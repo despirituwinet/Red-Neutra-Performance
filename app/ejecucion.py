@@ -116,6 +116,18 @@ def ordenar(tid: str, accion: str) -> dict:
         return t
 
 
+def en_curso(slug: str) -> bool:
+    return any(t["slug"] == slug and t["estado"] in ("tomado", "corriendo") for t in TRABAJOS.values())
+
+
+def olvidar(slug: str):
+    """Quita las ejecuciones de un proyecto eliminado, incluidas las que esperaban un runner."""
+    with _tlock:
+        for tid in [k for k, t in TRABAJOS.items() if t["slug"] == slug]:
+            del TRABAJOS[tid]
+        _persistir()
+
+
 def orden_para_runner(tid: str, en_pausa: bool) -> str:
     t = TRABAJOS[tid]
     _CONTACTO[tid] = time.monotonic()

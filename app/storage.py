@@ -124,6 +124,25 @@ def subir(local: Path | Iterable[Path]) -> None:
         _subir_archivo(cli, local)
 
 
+def borrar(carpeta: Path) -> None:
+    """Borra de la nube todo lo que hay en una carpeta. A diferencia de los demás, avisa si falla."""
+    if not nube():
+        return
+    caja = _cli().storage.from_(BUCKET)
+    pila = [_rel(carpeta)]
+    while pila:
+        actual = pila[-1]
+        items = [i for i in caja.list(actual) or [] if i.get("name")]     # llega por páginas de 100
+        archivos = [f"{actual}/{i['name']}" for i in items if i.get("id") is not None]
+        carpetas = [f"{actual}/{i['name']}" for i in items if i.get("id") is None]
+        if archivos and not caja.remove(archivos):
+            raise RuntimeError("Supabase no borró los archivos")
+        if carpetas:
+            pila += carpetas
+        elif not archivos:
+            pila.pop()
+
+
 def bajar(local: Path) -> bool:
     """Asegura que un archivo concreto esté en disco (lo baja del bucket si falta)."""
     if not nube() or local.exists():

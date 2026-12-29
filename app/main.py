@@ -8,6 +8,7 @@ import json
 import os
 import re
 import secrets
+import shutil
 from pathlib import Path
 from typing import Literal
 
@@ -20,7 +21,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, SecretStr
 from starlette.concurrency import run_in_threadpool
 
-from app import acceso, anexos, automatizacion, datos_editor, ejecucion, ia, ia_config, pipeline, seccion4, storage, testsuite, versiones
+from app import acceso, anexos, automatizacion, datos_editor, ejecucion, ia, ia_config, permisos, pipeline, seccion4, storage, testsuite, versiones
 from app.comun import MAX_MB, buscar, guardar_subida, requiere
 from app.estado import Proyecto, analistas, hoy, lock
 
@@ -67,8 +68,8 @@ def config():
 
 # ------------------------------------------------------------------ proyectos
 @app.get("/api/proyectos")
-def proyectos():
-    return [p.resumen() for p in Proyecto.todos()]
+def proyectos(u: dict = Depends(acceso.usuario_actual)):
+    return [p.resumen() for p in Proyecto.todos() if permisos.ve_proyecto(u, p.slug)]
 
 
 @app.post("/api/proyectos")
@@ -107,6 +108,33 @@ async def importar_testsuite(nombre: str = Form(...), analista: str = Form(...),
 @app.get("/api/proyectos/{slug}")
 def proyecto(slug: str):
     return buscar(slug).resumen()
+
+
+@app.delete("/api/proyectos/{slug}")
+def eliminar_proyecto(slug: str, u: dict = Depends(acceso.usuario_actual)):
+    """Borra el proyecto completo: documentos, testsuite, evidencias y ejecuciones. No se puede deshacer."""
+    p = buscar(slug)
+    if p.data.get("etapa") == "procesando" and pipeline.progreso(slug)["estado"] != "sin_proceso":
+        raise HTTPException(409, "El DFT se está procesando. Espera a que termine para eliminar el proyecto.")
+    if ejecucion.en_curso(slug):
+        raise HTTPException(409, "Hay una ejecución en curso. Detenla antes de eliminar el proyecto.")
+    with lock(slug):
+        # Primero se aparta la carpeta: si Windows tiene un archivo abierto falla aquí y no se borra nada a medias.
+        papelera = p.dir.parent / "_eliminando" / f"{slug}-{secrets.token_hex(4)}"
+        papelera.parent.mkdir(exist_ok=True)
+        try:
+            p.dir.rename(papelera)
+        except OSError:
+            raise HTTPException(423, "No se pudo eliminar: cierra los archivos del proyecto que tengas abiertos.")
+        try:
+            storage.borrar(p.dir)
+        except Exception as e:
+            papelera.rename(p.dir)
+            raise HTTPException(503, "No se pudo borrar el proyecto de Supabase. Intenta de nuevo.") from e
+        shutil.rmtree(papelera, ignore_errors=True)
+        ejecucion.olvidar(slug)
+    print(f"[proyectos] {u['usuario']} eliminó {slug}", flush=True)
+    return {"ok": True}
 
 
 # ------------------------------------------------------------------ documentos y versiones
