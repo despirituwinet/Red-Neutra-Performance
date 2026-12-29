@@ -1,6 +1,7 @@
-"""Testsuite en Excel con el formato oficial (Hoja1 de 14 columnas + hojas de apoyo).
+"""Testsuite en Excel con el formato oficial (Hoja1 de 15 columnas + hojas de apoyo).
 
 Reglas: estados PASS / FAIL / PENDIENTE; columna K "Automatizado Si / No" solo Si/No;
+columna L "Horas Estimadas" = 8 h / 15 casos por día (las testsuites sin esa columna se completan solas);
 toda observación o cambio se agrega al campo Observaciones con su fecha (nunca se borra historial).
 """
 from __future__ import annotations
@@ -8,6 +9,7 @@ from __future__ import annotations
 import re
 import shutil
 import time
+from copy import copy
 from datetime import datetime
 from pathlib import Path
 
@@ -17,8 +19,12 @@ from openpyxl.worksheet.datavalidation import DataValidation
 
 COLUMNAS = ["Caso", "RF / CA / RN Asociado", "Escenario", "Pasos Gherkin", "Estado", "Observaciones",
             "Asignado", "Fecha inicio real", "Fecha fin real", "Criticidad", "Automatizado Si / No",
-            "Pasos ejecutados", "Resultado real / causa", "Evidencia marcada"]
-ANCHOS = [11, 16, 40, 60, 12, 50, 12, 13, 13, 10, 14, 52, 60, 50]
+            "Horas Estimadas", "Pasos ejecutados", "Resultado real / causa", "Evidencia marcada"]
+ANCHOS = [11, 16, 40, 60, 12, 50, 12, 13, 13, 10, 14, 11, 52, 60, 50]
+HORAS = COLUMNAS.index("Horas Estimadas")          # posición desde 0 (columna L)
+COLUMNAS_SIN_HORAS = COLUMNAS[:HORAS] + COLUMNAS[HORAS + 1:]   # formato anterior, que se sigue aceptando
+ULTIMA = openpyxl.utils.get_column_letter(len(COLUMNAS))
+HORAS_POR_CASO = 8 / 15                            # 15 casos por día de 8 horas
 ESTADOS = ("PASS", "FAIL", "PENDIENTE")
 VERDE = PatternFill("solid", fgColor="00463C")
 CAB = Font(bold=True, color="FFFFFF")
@@ -73,7 +79,8 @@ def crear(destino: Path, proyecto: dict, analisis: dict, casos: list[dict], comb
     for c in casos:
         obs = [linea_obs(c["observacion_dft"], "Observación DFT")] if c.get("observacion_dft") else []
         ws.append([c["id"], c["referencias"], c["escenario"], gherkin_texto(c["pasos"], c["resultado_esperado"]),
-                   "PENDIENTE", "\n".join(obs), "", None, None, c["criticidad"], "No", "", "", ""])
+                   "PENDIENTE", "\n".join(obs), "", None, None, c["criticidad"], "No", HORAS_POR_CASO, "", "", ""])
+    _completar_horas(ws)
     _formato_cuerpo(ws)
     n = ws.max_row
     dv = DataValidation(type="list", formula1='"Si,No"', allow_blank=False, showErrorMessage=True,
@@ -87,7 +94,7 @@ def crear(destino: Path, proyecto: dict, analisis: dict, casos: list[dict], comb
         dv3 = DataValidation(type="list", formula1='"' + ",".join(analistas) + '"', allow_blank=True)
         dv3.add(f"G2:G{max(n, 2)}")
         ws.add_data_validation(dv3)
-    ws.auto_filter.ref = f"A1:N{n}"
+    ws.auto_filter.ref = f"A1:{ULTIMA}{n}"
 
     # Observaciones del DFT
     wo = wb.create_sheet("Observaciones DFT")
@@ -146,6 +153,106 @@ def _pintar_estado(celda):
         celda.fill = PatternFill("solid", fgColor=color)
 
 
+# ------------------------------------------------------------------ columna Horas Estimadas
+def _tiene_horas(cabecera) -> bool:
+    return len(cabecera) > HORAS and str(cabecera[HORAS] or "").strip().lower() == COLUMNAS[HORAS].lower()
+
+
+def _completar_horas(ws) -> bool:
+    """Pone las horas a los casos que no las tienen. No cambia un valor escrito a mano."""
+    cambio = False
+    for fila in ws.iter_rows(min_row=2, min_col=1, max_col=HORAS + 1):
+        if fila[0].value and fila[HORAS].value in (None, ""):
+            fila[HORAS].value = HORAS_POR_CASO
+            fila[HORAS].number_format = "0.00"
+            cambio = True
+        elif fila[HORAS].value == HORAS_POR_CASO:
+            fila[HORAS].number_format = "0.00"
+    return cambio
+
+
+def _correr_rangos(rangos) -> str:
+    """Los rangos que están en la columna L o después pasan a la siguiente."""
+    letra = openpyxl.utils.get_column_letter
+    out = []
+    for r in str(rangos).split():
+        c1, f1, c2, f2 = openpyxl.utils.range_boundaries(r)
+        c1, c2 = c1 + (c1 > HORAS), min(c2 + (c2 > HORAS), 16384)
+        out.append(f"{letra(c1)}{f1}:{letra(c2)}{f2}")
+    return " ".join(out)
+
+
+def _insertar_horas(ws):
+    """Inserta la columna L y corre las siguientes con su contenido, ancho, listas, formatos y enlaces."""
+    anchos = {}
+    for d in list(ws.column_dimensions.values()):
+        for i in range(d.min or openpyxl.utils.column_index_from_string(d.index), (d.max or 0) + 1):
+            anchos[i] = (d.width, d.hidden)
+    combinadas = [str(r) for r in ws.merged_cells.ranges]
+    for r in combinadas:
+        ws.unmerge_cells(r)
+    ws.insert_cols(HORAS + 1)
+    for r in combinadas:
+        ws.merge_cells(_correr_rangos(r))
+    for fila in ws.iter_rows(min_col=HORAS + 2):
+        for c in fila:
+            if c.hyperlink:
+                c.hyperlink.ref = c.coordinate
+    for dv in ws.data_validations.dataValidation:
+        dv.sqref = openpyxl.worksheet.cell_range.MultiCellRange(_correr_rangos(dv.sqref))
+    formatos, ws.conditional_formatting = ws.conditional_formatting, type(ws.conditional_formatting)()
+    for f in formatos:
+        for regla in f.rules:
+            ws.conditional_formatting.add(_correr_rangos(f.sqref), regla)
+    if ws.auto_filter.ref:
+        ws.auto_filter.ref = _correr_rangos(ws.auto_filter.ref)
+        for f in ws.auto_filter.filterColumn:
+            f.colId += f.colId >= HORAS
+    if anchos:
+        ws.column_dimensions.clear()
+        for i, (ancho, oculta) in anchos.items():
+            d = ws.column_dimensions[openpyxl.utils.get_column_letter(i + (i > HORAS))]
+            d.width, d.hidden = ancho, oculta
+    ws.column_dimensions[openpyxl.utils.get_column_letter(HORAS + 1)].width = ANCHOS[HORAS]
+    cab, cuerpo = ws.cell(1, HORAS + 1, COLUMNAS[HORAS]), range(2, ws.max_row + 1)
+    cab.fill, cab.font, cab.alignment = VERDE, CAB, Alignment(wrap_text=True, vertical="center")
+    for f in cuerpo:
+        c = ws.cell(f, HORAS + 1)
+        c._style = copy(ws.cell(f, HORAS)._style)   # mismo aspecto que la columna K
+
+
+def _preparar(wb) -> bool:
+    """Lleva un libro del formato anterior al actual. Devuelve si cambió algo."""
+    cambio = False
+    for nombre in ("Hoja1", RETIRADOS):
+        if nombre not in wb.sheetnames:
+            continue
+        ws = wb[nombre]
+        if not _tiene_horas([c.value for c in ws[1]]):
+            _insertar_horas(ws)
+            cambio = True
+        cambio |= _completar_horas(ws)
+    return cambio
+
+
+def _abrir(ruta: Path):
+    """Abre la testsuite para escribir, siempre con el formato actual (con respaldo si hubo que completarla)."""
+    wb = openpyxl.load_workbook(ruta)
+    if _preparar(wb):
+        _respaldo(ruta)
+    return wb
+
+
+def completar(ruta: Path) -> bool:
+    """Agrega Horas Estimadas a una testsuite que no la tiene. Devuelve si el archivo cambió."""
+    wb = openpyxl.load_workbook(ruta)
+    if not _preparar(wb):
+        return False
+    _respaldo(ruta)
+    _guardar(wb, ruta)
+    return True
+
+
 # ------------------------------------------------------------------ lectura
 def validar(ruta: Path) -> list[str]:
     """Problemas de estructura de una testsuite subida (vacío = OK)."""
@@ -155,9 +262,11 @@ def validar(ruta: Path) -> list[str]:
         return [f"No se pudo abrir el Excel: {e}"]
     if "Hoja1" not in wb.sheetnames:
         return ["Falta la hoja 'Hoja1' con los casos"]
-    cab = [str(c.value or "").strip() for c in wb["Hoja1"][1]][:14]
+    cab = [str(c.value or "").strip() for c in wb["Hoja1"][1]]
+    esperadas = COLUMNAS if _tiene_horas(cab) else COLUMNAS_SIN_HORAS
+    cab = cab[:len(esperadas)]
     errores = [f"Columna {openpyxl.utils.get_column_letter(i+1)}: se esperaba '{e}' y dice '{r}'"
-               for i, (e, r) in enumerate(zip(COLUMNAS, cab + [""] * 14)) if e.lower() != r.lower()]
+               for i, (e, r) in enumerate(zip(esperadas, cab + [""] * len(esperadas))) if e.lower() != r.lower()]
     for fila in wb["Hoja1"].iter_rows(min_row=2, values_only=True):
         if not fila[0]:
             continue
@@ -171,10 +280,14 @@ def validar(ruta: Path) -> list[str]:
 def leer_casos(ruta: Path) -> list[dict]:
     wb = openpyxl.load_workbook(ruta, read_only=True)
     out = []
-    for f in wb["Hoja1"].iter_rows(min_row=2, values_only=True):
+    filas = wb["Hoja1"].iter_rows(values_only=True)
+    con_horas = _tiene_horas(next(filas, ()))
+    for f in filas:
         if not f or not f[0]:
             continue
-        f = list(f) + [None] * (14 - len(f))
+        f = list(f) + [None] * (len(COLUMNAS) - len(f))
+        if con_horas:   # así los índices valen para el formato nuevo y el anterior
+            del f[HORAS]
         rf = re.match(r"CP(\d+)-", str(f[0]))
         out.append({"caso": f[0], "rf": f"RF-{rf.group(1)}" if rf else "", "referencias": f[1] or "",
                     "escenario": f[2] or "", "gherkin": f[3] or "", "estado": (f[4] or "PENDIENTE").upper(),
@@ -224,7 +337,7 @@ def modificar(ruta: Path, cambios: dict[str, dict], respaldo: bool = True):
     """cambios = {caso: {columna: valor, '+obs': 'texto ya con fecha'}}. Solo agrega a Observaciones."""
     if respaldo:
         _respaldo(ruta)
-    wb = openpyxl.load_workbook(ruta)
+    wb = _abrir(ruta)
     ws = wb["Hoja1"]
     idx = {c: i for i, c in enumerate(COLUMNAS)}
     for fila in ws.iter_rows(min_row=2):
@@ -244,7 +357,7 @@ def modificar(ruta: Path, cambios: dict[str, dict], respaldo: bool = True):
 
 def observacion_dft(ruta: Path, n: int, estado: str, texto: str):
     _respaldo(ruta)
-    wb = openpyxl.load_workbook(ruta)
+    wb = _abrir(ruta)
     wo = wb["Observaciones DFT"]
     for fila in wo.iter_rows(min_row=2):
         if fila[0].value == n:
@@ -255,7 +368,7 @@ def observacion_dft(ruta: Path, n: int, estado: str, texto: str):
 
 def escribir_aprobacion(ruta: Path, analista: str, aprobado_por: str, nota: str):
     _respaldo(ruta)
-    wb = openpyxl.load_workbook(ruta)
+    wb = _abrir(ruta)
     ws = wb["Aprobación"] if "Aprobación" in wb.sheetnames else wb.create_sheet("Aprobación")
     if ws.max_row == 1 and ws["A1"].value is None:
         _cabecera(ws, ["Fecha", "Analista funcional", "Registrado por", "Nota"], [12, 30, 20, 80])
@@ -265,7 +378,7 @@ def escribir_aprobacion(ruta: Path, analista: str, aprobado_por: str, nota: str)
 
 def escribir_pasos(ruta: Path, filas: list[list], automatizado: dict[str, str]):
     _respaldo(ruta)
-    wb = openpyxl.load_workbook(ruta)
+    wb = _abrir(ruta)
     if "Pasos automatización" in wb.sheetnames:
         del wb["Pasos automatización"]
     wa = wb.create_sheet("Pasos automatización", index=1)
@@ -303,17 +416,17 @@ def _ampliar_hoja1(ws):
         col = re.match(r"[A-Z]+", str(dv.sqref))
         if col:
             dv.sqref = openpyxl.worksheet.cell_range.MultiCellRange(f"{col[0]}2:{col[0]}{n}")
-    ws.auto_filter.ref = f"A1:N{n}"
+    ws.auto_filter.ref = f"A1:{ULTIMA}{n}"
 
 
 def aplicar_version(ruta: Path, n: int, res: dict, combos: dict, items: list[dict]):
     """Actualiza la testsuite a la versión n. Las filas de los casos sin cambios no se tocan."""
     _respaldo(ruta)
-    wb = openpyxl.load_workbook(ruta)
+    wb = _abrir(ruta)
     ws = wb["Hoja1"]
     modificados = {c["id"]: c for c in res["modificados"]}
     retirar = {c["id"]: c for c in res["retirados"]}
-    for f in ws.iter_rows(min_row=2, max_col=14):
+    for f in ws.iter_rows(min_row=2, max_col=len(COLUMNAS)):
         caso = f[0].value
         if caso in retirar:
             _agregar_obs(f[5], linea_obs(f"Por retirar en la v{n}: {retirar[caso]['motivo']}", "Cambio de versión"))
@@ -328,7 +441,7 @@ def aplicar_version(ruta: Path, n: int, res: dict, combos: dict, items: list[dic
             f[1].value, f[2].value = c["referencias"], c["escenario"]
             f[3].value = gherkin_texto(c["pasos"], c["resultado_esperado"])
             f[4].value, f[9].value, f[10].value = "PENDIENTE", c["criticidad"], "No"
-            for i in (7, 8, 11, 12, 13):   # fechas, pasos ejecutados, resultado y evidencia de la versión anterior
+            for i in (7, 8, 12, 13, 14):   # fechas, pasos ejecutados, resultado y evidencia de la versión anterior
                 f[i].value = None
             _pintar_estado(f[4])
     while ws.max_row > 1 and ws.cell(ws.max_row, 1).value is None:
@@ -338,7 +451,8 @@ def aplicar_version(ruta: Path, n: int, res: dict, combos: dict, items: list[dic
         if c.get("observacion_dft"):
             obs.append(linea_obs(c["observacion_dft"], "Observación DFT"))
         ws.append([c["id"], c["referencias"], c["escenario"], gherkin_texto(c["pasos"], c["resultado_esperado"]),
-                   "PENDIENTE", "\n".join(obs), "", None, None, c["criticidad"], "No", "", "", ""])
+                   "PENDIENTE", "\n".join(obs), "", None, None, c["criticidad"], "No", HORAS_POR_CASO, "", "", ""])
+    _completar_horas(ws)
     _formato_cuerpo(ws)
     _ampliar_hoja1(ws)
 
@@ -389,7 +503,7 @@ def _resumen(wb, titulos: dict, n: int, version_dft: str = ""):
                 pie.append([f[0], f[1]])
         del wb["Resumen"]
     titulos = anteriores | titulos
-    filas = [f for f in wb["Hoja1"].iter_rows(min_row=2, max_col=14, values_only=True) if f[0]]
+    filas = [f for f in wb["Hoja1"].iter_rows(min_row=2, max_col=len(COLUMNAS), values_only=True) if f[0]]
     num = lambda t: int(m.group()) if (m := re.search(r"\d+", str(t))) else 0
     por_rf: dict[int, list] = {}
     for f in filas:
@@ -413,9 +527,9 @@ def _resumen(wb, titulos: dict, n: int, version_dft: str = ""):
 
 def decidir_retiro(ruta: Path, caso: str, retirar: bool, n: int, motivo: str, analista: str):
     """Retirar pasa la fila completa a 'Casos retirados'; mantener la deja con la decisión anotada."""
-    wb = openpyxl.load_workbook(ruta)
+    wb = _abrir(ruta)
     ws = wb["Hoja1"]
-    fila = next((f for f in ws.iter_rows(min_row=2, max_col=14) if f[0].value == caso), None)
+    fila = next((f for f in ws.iter_rows(min_row=2, max_col=len(COLUMNAS)) if f[0].value == caso), None)
     if fila is None:
         if retirar:   # ya se quitó al subir una testsuite revisada
             return

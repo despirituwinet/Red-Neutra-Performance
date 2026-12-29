@@ -77,7 +77,7 @@ proyectos/<p>/  Documento, Evidencias, Observaciones, TestSuit, casos/{features,
 
 ## Reglas que aplica la app
 - Casos "Validar…", Gherkin en español, IDs `CP<RF>-<n>`.
-- Estados PASS / FAIL / PENDIENTE; columna K solo Si/No; Observaciones siempre con fecha.
+- Estados PASS / FAIL / PENDIENTE; columna K solo Si/No; columna L "Horas Estimadas" = 8/15 h por caso (15 casos por día de 8 horas); Observaciones siempre con fecha.
 - Un error de conexión, credenciales o dato `POR_DEFINIR` deja el caso PENDIENTE con observación, no FAIL.
 - Video apagado por defecto (opción puntual cuando desarrollo lo pide); trace solo si falla; capturas en cada paso.
 - El modo demo ejecuta contra la página simulada y **no** modifica el Excel.

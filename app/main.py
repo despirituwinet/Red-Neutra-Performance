@@ -99,6 +99,7 @@ async def importar_testsuite(nombre: str = Form(...), analista: str = Form(...),
     errores = testsuite.validar(destino)
     if errores:
         raise HTTPException(422, "La testsuite no tiene el formato esperado: " + "; ".join(errores))
+    testsuite.completar(destino)
     p.data.update(testsuite=destino.name, etapa="generado", ia_modo="importado")
     p.guardar()
     storage.sincronizar_archivo(destino)
@@ -221,12 +222,30 @@ def cancelar_version(slug: str):
     return p.resumen()
 
 
+def _completar_testsuite(p: Proyecto):
+    """Los proyectos creados antes de la columna Horas Estimadas la reciben al descargar su testsuite."""
+    f = p.testsuite
+    if not f:
+        return
+    storage.bajar(f)
+    if not f.is_file():
+        return
+    try:
+        with lock(p.slug):
+            if testsuite.completar(f):
+                storage.sincronizar_archivo(f)
+    except testsuite.ExcelAbierto as e:
+        raise HTTPException(423, str(e))
+
+
 @app.get("/api/proyectos/{slug}/version/{n}/{tipo}")
 def descargar_version(slug: str, n: int, tipo: Literal["dft", "testsuite"]):
     p = buscar(slug)
     carpeta = "Documento" if tipo == "dft" else "TestSuit"
     if n == versiones.numero(p) and not versiones.comparando(p):
         nombre, f = p.data.get(tipo), p.dir / carpeta
+        if tipo == "testsuite":
+            _completar_testsuite(p)
     else:
         nombre = next((v.get(tipo) for v in p.data.get("versiones") or [] if v["n"] == n), "")
         f = p.dir / carpeta / f"v{n}"
@@ -289,6 +308,8 @@ def descargar(slug: str, tipo: str):
     p = buscar(slug)
     if tipo not in DESCARGAS:
         raise HTTPException(404)
+    if tipo == "testsuite":
+        _completar_testsuite(p)
     f = DESCARGAS[tipo](p)
     if f:
         storage.bajar(Path(f))
