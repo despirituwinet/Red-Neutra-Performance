@@ -38,12 +38,19 @@ def lock(slug: str) -> threading.RLock:
         return _locks.setdefault(slug, threading.RLock())
 
 
-def analistas() -> list[str]:
+def _config_analistas() -> dict:
     f = RAIZ / "config" / "analistas.yaml"
-    if f.exists():
-        data = yaml.safe_load(f.read_text(encoding="utf-8")) or {}
-        return [str(a) for a in data.get("analistas", [])]
-    return ["Daniel", "Priscila", "Percy"]
+    return (yaml.safe_load(f.read_text(encoding="utf-8")) or {}) if f.exists() else {}
+
+
+def analistas() -> list[str]:
+    """Usuarios de GitHub de los analistas."""
+    return [str(a) for a in _config_analistas().get("analistas") or []]
+
+
+def nombres_anteriores() -> dict[str, str]:
+    """Nombre usado antes (en minúsculas) -> usuario actual."""
+    return {str(k).strip().lower(): str(v) for k, v in (_config_analistas().get("nombres_anteriores") or {}).items()}
 
 
 def slugify(t: str) -> str:

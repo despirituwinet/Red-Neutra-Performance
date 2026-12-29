@@ -31,7 +31,7 @@ Evidencias: solo en el PC del analista que ejecuta (runner), en `evidencias/<pro
 - Columna L "Horas Estimadas": 0.40 h por caso (20 casos por día de 8 horas); la app la completa sola.
 - Observaciones: **siempre con fecha** `dd/mm/aaaa – Tipo: texto`, también los cambios y levantamientos. Nunca se borra historial.
 - IDs: `CP<RF>-<correlativo global>` (CP18-01 … CP20-30 …).
-- Asignado: Daniel, Priscila, Percy o vacío (= "Sin asignar").
+- Asignado: usuario de GitHub del analista (ver `config/analistas.yaml`) o vacío (= "Sin asignar").
 - Pasos Gherkin (col. D): pasos con dos espacios de sangría, línea en blanco y `Resultado esperado:`.
 
 ## Agrupación de casos

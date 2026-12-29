@@ -18,6 +18,8 @@ import openpyxl
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.worksheet.datavalidation import DataValidation
 
+from app import estado
+
 COLUMNAS = ["Caso", "RF / CA / RN Asociado", "Escenario", "Pasos Gherkin", "Estado", "Observaciones",
             "Asignado", "Fecha inicio real", "Fecha fin real", "Criticidad", "Automatizado Si / No",
             "Horas Estimadas", "Pasos ejecutados", "Resultado real / causa", "Evidencia marcada"]
@@ -248,6 +250,26 @@ def _insertar_tiempo(ws):
         c._style = copy(ws.cell(f, TIEMPO)._style)   # mismo aspecto que la columna K
 
 
+# ------------------------------------------------------------------ analistas
+ASIGNADO = COLUMNAS.index("Asignado")
+
+
+def _actualizar_analistas(ws) -> bool:
+    """Los nombres usados antes pasan al usuario actual, en los casos y en la lista desplegable."""
+    usuarios = estado.nombres_anteriores()
+    actual = lambda n: usuarios.get(str(n or "").strip().lower())
+    cambio = False
+    for (c,) in ws.iter_rows(min_row=2, min_col=ASIGNADO + 1, max_col=ASIGNADO + 1):
+        if nuevo := actual(c.value):
+            c.value, cambio = nuevo, True
+    for dv in ws.data_validations.dataValidation:
+        opciones = str(dv.formula1 or "").strip('"').split(",")
+        if dv.type == "list" and str(dv.sqref).startswith("G") and any(map(actual, opciones)):
+            dv.formula1 = '"' + ",".join(dict.fromkeys([*estado.analistas(), *(actual(o) or o for o in opciones)])) + '"'
+            cambio = True
+    return cambio
+
+
 def _preparar(wb) -> bool:
     """Lleva un libro del formato anterior al actual. Devuelve si cambió algo."""
     cambio = False
@@ -263,6 +285,7 @@ def _preparar(wb) -> bool:
             _minutos_a_horas(ws)
             cambio = True
         cambio |= _completar_tiempo(ws)
+        cambio |= _actualizar_analistas(ws)
     return cambio
 
 
@@ -314,6 +337,7 @@ def validar(ruta: Path) -> list[str]:
 def leer_casos(ruta: Path) -> list[dict]:
     wb = openpyxl.load_workbook(ruta, read_only=True)
     out = []
+    usuarios = estado.nombres_anteriores()
     filas = wb["Hoja1"].iter_rows(values_only=True)
     con_tiempo = bool(_titulo_tiempo(next(filas, ())))
     for f in filas:
@@ -325,7 +349,7 @@ def leer_casos(ruta: Path) -> list[dict]:
         rf = re.match(r"CP(\d+)-", str(f[0]))
         out.append({"caso": f[0], "rf": f"RF-{rf.group(1)}" if rf else "", "referencias": f[1] or "",
                     "escenario": f[2] or "", "gherkin": f[3] or "", "estado": (f[4] or "PENDIENTE").upper(),
-                    "observaciones": f[5] or "", "asignado": f[6] or "", "inicio": _fecha(f[7]),
+                    "observaciones": f[5] or "", "asignado": usuarios.get(str(f[6] or "").strip().lower(), f[6] or ""), "inicio": _fecha(f[7]),
                     "fin": _fecha(f[8]), "criticidad": f[9] or "", "automatizado": f[10] or "No",
                     "pasos_ejecutados": f[11] or "", "resultado": f[12] or "", "evidencia": f[13] or ""})
     wb.close()

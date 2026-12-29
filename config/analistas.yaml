@@ -1,5 +1,15 @@
+# Usuarios de GitHub de los analistas: se muestran al filtrar y asignar casos, y en la columna Asignado del Excel.
 analistas:
-  - Daniel Espiritu
-  - Priscila
-  - Percy
-  - Carlos Zaldivar
+  - despirituwinet
+  - portizwin
+  - pabantowin
+  - czaldivarwinet
+
+# Nombres usados antes: los casos asignados con ellos pasan solos a su usuario.
+nombres_anteriores:
+  Daniel Espiritu: despirituwinet
+  Daniel: despirituwinet
+  Priscila: pabantowin
+  Percy: portizwin
+  Carlos Zaldivar: czaldivarwinet
+  Carlos: czaldivarwinet
