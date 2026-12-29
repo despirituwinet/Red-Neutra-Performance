@@ -7,7 +7,8 @@
     const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),3200)};
     const SIN='Sin asignar';
     const ESTADOS=['No ejecutado','Passed','Failed','Blocked','Desestimado'];   // los mismos del Excel (app/testsuite.py)
-    const DEL_RUNNER={PASS:'Passed',FAIL:'Failed',BLOQUEADO:'Blocked'};
+    const DEL_ANALISTA=['Blocked','Desestimado'];   // solo los cambia el analista; esos casos no se ejecutan
+    const DEL_RUNNER={PASS:'Passed',FAIL:'Failed',BLOQUEADO:'No se pudo ejecutar'};
     let siguiendo=false,CFG={},P=null,CASOS=[],SEL=new Set(),archivo=null,poll=null,expoll=null,ultimoTrabajo=null,ejecutando=false,ADIC=[],anxEstado=null,DOC=null,NV={dft:null,anx:[],quitar:new Set()};
 
     async function api(url,opt={}){
@@ -477,8 +478,8 @@
    <textarea rows="2" data-c="${esc(c.caso)}" placeholder="Ej.: usar el nombre del campo como dice el sistema: 'Tipo proyecto' (no 'Tipo de proyecto' del DFT)"></textarea>
    <div class="row mt-6"><button type="button" data-c="${esc(c.caso)}" data-t="Pauta de automatización">Enviar pauta a Claude</button><button type="button" data-c="${esc(c.caso)}" data-t="Observación">Agregar observación</button><button type="button" data-c="${esc(c.caso)}" data-t="Levantada">Levantar</button></div></div>
   </div></td></tr>`;
-    // Con la testsuite aprobada se ejecuta todo caso programado; si le faltan datos, el runner lo deja Blocked, no Failed. Un caso Desestimado no se ejecuta.
-    const ejecutable=c=>P.etapa==='automatizado'&&c.automatizado==='Si'&&c.estado!=='Desestimado';
+    // Con la testsuite aprobada se ejecuta todo caso programado; si le faltan datos, conserva su estado y el motivo queda en Observaciones.
+    const ejecutable=c=>P.etapa==='automatizado'&&c.automatizado==='Si'&&!DEL_ANALISTA.includes(c.estado);
     // Se puede marcar y asignar cualquier caso; al ejecutar solo van los que están listos.
     const listos=()=>CASOS.filter(c=>SEL.has(c.caso)&&ejecutable(c)).map(c=>c.caso);
     function sinCasos(){
@@ -582,8 +583,8 @@
     // ---------------------------------------------------------------- ejecución
     function abrirModal(casos,omitidos=0){
         const n=$('optDemo').checked?0:CASOS.filter(c=>casos.includes(c.caso)&&(c.pendientes||[]).length).length;
-        const om=omitidos?`Se ejecutará${casos.length===1?'':'n'} ${plural(casos.length,'caso','casos')}. Se omite${omitidos===1?'':'n'} ${plural(omitidos,'caso seleccionado','casos seleccionados')} por no estar listos (pasos por programar o Desestimado). `:'';
-        $('mdlPend').hidden=!n&&!om;$('mdlPend').textContent=om+(n?`${plural(n,'caso seleccionado tiene','casos seleccionados tienen')} datos por completar y quedará${n===1?'':'n'} como Blocked al llegar a ese dato.`:'');
+        const om=omitidos?`Se ejecutará${casos.length===1?'':'n'} ${plural(casos.length,'caso','casos')}. Se omite${omitidos===1?'':'n'} ${plural(omitidos,'caso seleccionado','casos seleccionados')} por no estar listos (pasos por programar, Blocked o Desestimado). `:'';
+        $('mdlPend').hidden=!n&&!om;$('mdlPend').textContent=om+(n?`${plural(n,'caso seleccionado tiene','casos seleccionados tienen')} datos por completar: la ejecución se detendrá en ese dato, el estado no cambiará y el motivo quedará en Observaciones.`:'');
         $('mdl').classList.add('on'); $('mOk').focus();
     }
     function cerrarModal(){ $('mdl').classList.remove('on'); }

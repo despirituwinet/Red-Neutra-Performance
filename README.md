@@ -20,7 +20,7 @@ Analista ──navegador──▶ Servidor web (FastAPI)            PC del anali
 ## Nueva versión de la documentación
 En un proyecto existente, **Subir nueva versión del DFT** acepta un DFT corregido, anexos nuevos o ambos. La v2 parte de la testsuite v1:
 - **Sin cambios:** el caso conserva código, estado, asignación, observaciones y automatización.
-- **Modificado:** conserva código, asignación e historial, y vuelve a No ejecutado (un caso Desestimado sigue así).
+- **Modificado:** conserva código, asignación e historial, y vuelve a No ejecutado (salvo Blocked o Desestimado, que siguen así).
 - **Nuevo:** recibe el siguiente código disponible.
 - **Por retirar:** el analista decide si se retira (pasa a la hoja "Casos retirados") o se mantiene. Sin esa decisión no se puede aprobar.
 
@@ -77,8 +77,8 @@ proyectos/<p>/  Documento, Evidencias, Observaciones, TestSuit, casos/{features,
 
 ## Reglas que aplica la app
 - Casos "Validar…", Gherkin en español, IDs `CP<RF>-<n>`.
-- Estados No ejecutado (inicial) / Passed / Failed / Blocked / Desestimado (los anteriores PASS, FAIL y PENDIENTE se convierten solos; un Desestimado no se ejecuta); columna K solo Si/No; columna L "Horas Estimadas" = 0.40 h por caso (20 casos por día de 8 horas); Observaciones siempre con fecha.
-- Un error de conexión, credenciales o dato `POR_DEFINIR` deja el caso Blocked con observación, no Failed; si ya tenía Passed o Failed, conserva ese estado.
+- Estados No ejecutado (inicial) / Passed / Failed / Blocked / Desestimado (los anteriores PASS, FAIL y PENDIENTE se convierten solos; la app actualiza los tres primeros; Blocked y Desestimado los pone y quita solo el analista, y esos casos no se ejecutan); columna K solo Si/No; columna L "Horas Estimadas" = 0.40 h por caso (20 casos por día de 8 horas); Observaciones siempre con fecha.
+- Un error de conexión, credenciales o dato `POR_DEFINIR` no cambia el estado del caso: el motivo queda en Observaciones y el analista decide si pasa a Blocked.
 - Video apagado por defecto (opción puntual cuando desarrollo lo pide); trace solo si falla; capturas en cada paso.
 - El modo demo ejecuta contra la página simulada y **no** modifica el Excel.
 

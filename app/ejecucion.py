@@ -154,12 +154,9 @@ def aplicar_resultado(tid: str, r: dict):
     capturas = [Path(e).name for e in r.get("evidencias", []) if e.endswith(".png")]
     pasos_txt = "\n".join(("✓ " if x["ok"] else "✗ ") + x["texto"] for x in r.get("pasos", []))
     quien, estado = t["analista"], testsuite.estado_actual(r["estado"])   # el runner envía PASS / FAIL / BLOQUEADO
-    if r["estado"] == "BLOQUEADO":
+    if r["estado"] == "BLOQUEADO":   # conserva su estado: solo el analista decide si pasa a Blocked
         cambios = {"+obs": testsuite.linea_obs(f"No ejecutado por bloqueo de ambiente o datos ({quien}): {r['causa']}",
                                                "Ejecución automatizada")}
-        previo = next((c["estado"] for c in testsuite.leer_casos(p.testsuite) if c["caso"] == r["caso"]), "")
-        if previo == testsuite.INICIAL:   # un resultado anterior no se pierde por un bloqueo
-            cambios["Estado"] = estado
     else:
         cambios = {
             "Estado": estado, "Fecha inicio real": r["inicio"][:10], "Fecha fin real": r["fin"][:10],
@@ -172,6 +169,9 @@ def aplicar_resultado(tid: str, r: dict):
         }
     with lock(p.slug):
         try:
+            previo = next((c["estado"] for c in testsuite.leer_casos(p.testsuite) if c["caso"] == r["caso"]), "")
+            if previo in testsuite.DEL_ANALISTA:   # lo marcó durante la ejecución
+                cambios.pop("Estado", None)
             testsuite.modificar(p.testsuite, {r["caso"]: cambios}, respaldo=False)
             storage.sincronizar_archivo(p.testsuite)
         except testsuite.ExcelAbierto as e:

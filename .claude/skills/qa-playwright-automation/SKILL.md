@@ -26,7 +26,7 @@ Evidencias: solo en el PC del analista que ejecuta (runner), en `evidencias/<pro
 
 ## Reglas de la testsuite (Hoja1, 15 columnas)
 `Caso | RF / CA / RN Asociado | Escenario | Pasos Gherkin | Estado | Observaciones | Asignado | Fecha inicio real | Fecha fin real | Criticidad | Automatizado Si / No | Horas Estimadas | Pasos ejecutados | Resultado real / causa | Evidencia marcada`
-- Estados: solo **No ejecutado / Passed / Failed / Blocked / Desestimado**; todo caso inicia en No ejecutado. Un bloqueo de ambiente o de datos no es Failed: queda Blocked con observación.
+- Estados: solo **No ejecutado / Passed / Failed / Blocked / Desestimado**; todo caso inicia en No ejecutado. Un bloqueo de ambiente o de datos no es Failed: conserva su estado con una observación. Blocked y Desestimado los pone y quita solo el analista, y esos casos no se ejecutan.
 - Columna K: solo **Si / No** (Si = todos los pasos del caso están programados).
 - Columna L "Horas Estimadas": 0.40 h por caso (20 casos por día de 8 horas); la app la completa sola.
 - Observaciones: **siempre con fecha** `dd/mm/aaaa – Tipo: texto`, también los cambios y levantamientos. Nunca se borra historial.

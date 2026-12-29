@@ -27,7 +27,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from runner import nucleo  # noqa: E402
 
-NOMBRES = {"PASS": "Passed", "FAIL": "Failed", "BLOQUEADO": "Blocked"}   # como se ven en el Excel
+NOMBRES = {"PASS": "Passed", "FAIL": "Failed", "BLOQUEADO": "No se pudo ejecutar"}
 
 
 class Servidor:
@@ -90,7 +90,7 @@ def atender(srv: Servidor, t: dict, trabajo_dir: Path):
 
     def on_resultado(r):
         vaciar()
-        # al servidor viajan PASS / FAIL / BLOQUEADO; en pantalla se ven como en el Excel
+        # al servidor viajan PASS / FAIL / BLOQUEADO; en pantalla, los nombres del Excel
         icono = {"PASS": "✓", "FAIL": "✗"}.get(r["estado"], "•")
         print(f"  {icono} {r['caso']}: {NOMBRES.get(r['estado'], r['estado'])} {r.get('causa', '')[:120]}")
         r = {**r, "evidencias": [Path(e).name for e in r.get("evidencias", [])],
@@ -135,7 +135,7 @@ def atender(srv: Servidor, t: dict, trabajo_dir: Path):
     srv.post(f"/api/runner/{tid}/fin", {**{k: v for k, v in resumen.items() if k != "reporte"},
                                         "evidencias_local": str(evid), "reporte_local": str(resumen.get("reporte", ""))})
     print(f"■ {'Detenido' if resumen.get('detenido') else 'Terminado'}: {resumen.get('PASS', 0)} Passed · {resumen.get('FAIL', 0)} Failed · "
-          f"{resumen.get('BLOQUEADO', 0)} Blocked. Evidencias locales en {evid}")
+          f"{resumen.get('BLOQUEADO', 0)} no se pudieron ejecutar. Evidencias locales en {evid}")
 
 
 def main():

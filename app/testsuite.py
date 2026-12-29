@@ -33,7 +33,8 @@ HORAS_ANTERIORES = (8 / 15, 8 / 17)                # valores que puso la app ant
 MINUTOS_ANTERIORES = (480 / 17, 480 / 20)          # los mismos, cuando la columna estaba en minutos
 ESTADOS = ("No ejecutado", "Passed", "Failed", "Blocked", "Desestimado")
 INICIAL = ESTADOS[0]
-# Escrituras que también se aceptan: las del formato anterior y las que envía el runner.
+DEL_ANALISTA = ("Blocked", "Desestimado")          # solo los pone y los quita el analista; la app no los cambia
+# Escrituras que también se aceptan: las del formato anterior y las que usa el runner.
 EQUIVALENTES = {e.lower(): e for e in ESTADOS} | {"pendiente": INICIAL, "pass": "Passed", "fail": "Failed",
                                                   "bloqueado": "Blocked"}
 LISTA_ESTADOS = '"' + ",".join(ESTADOS) + '"'
@@ -533,7 +534,7 @@ def aplicar_version(ruta: Path, n: int, res: dict, combos: dict, items: list[dic
                 _agregar_obs(f[5], linea_obs(c["observacion_dft"], "Observación DFT"))
             f[1].value, f[2].value = c["referencias"], c["escenario"]
             f[3].value = gherkin_texto(c["pasos"], c["resultado_esperado"])
-            f[4].value = previo if previo == "Desestimado" else INICIAL   # solo una persona lo vuelve a habilitar
+            f[4].value = previo if previo in DEL_ANALISTA else INICIAL
             f[9].value, f[10].value = c["criticidad"], "No"
             for i in (7, 8, 12, 13, 14):   # fechas, pasos ejecutados, resultado y evidencia de la versión anterior
                 f[i].value = None
