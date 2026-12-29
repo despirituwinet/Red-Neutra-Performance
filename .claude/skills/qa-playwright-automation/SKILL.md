@@ -28,7 +28,7 @@ Evidencias: solo en el PC del analista que ejecuta (runner), en `evidencias/<pro
 `Caso | RF / CA / RN Asociado | Escenario | Pasos Gherkin | Estado | Observaciones | Asignado | Fecha inicio real | Fecha fin real | Criticidad | Automatizado Si / No | Minutos Estimados | Pasos ejecutados | Resultado real / causa | Evidencia marcada`
 - Estados: solo **PASS / FAIL / PENDIENTE**. Un bloqueo de ambiente o de datos no es FAIL: queda PENDIENTE con observación.
 - Columna K: solo **Si / No** (Si = todos los pasos del caso están programados).
-- Columna L "Minutos Estimados": 480/17 min por caso (17 casos por día de 8 horas); la app la completa sola.
+- Columna L "Minutos Estimados": 24 min por caso (20 casos por día de 8 horas); la app la completa sola.
 - Observaciones: **siempre con fecha** `dd/mm/aaaa – Tipo: texto`, también los cambios y levantamientos. Nunca se borra historial.
 - IDs: `CP<RF>-<correlativo global>` (CP18-01 … CP20-30 …).
 - Asignado: Daniel, Priscila, Percy o vacío (= "Sin asignar").

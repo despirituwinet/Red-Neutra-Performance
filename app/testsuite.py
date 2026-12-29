@@ -1,7 +1,7 @@
 """Testsuite en Excel con el formato oficial (Hoja1 de 15 columnas + hojas de apoyo).
 
 Reglas: estados PASS / FAIL / PENDIENTE; columna K "Automatizado Si / No" solo Si/No;
-columna L "Minutos Estimados" = 480 min / 17 casos por día (las testsuites sin esa columna, o con ella en horas, se
+columna L "Minutos Estimados" = 480 min / 20 casos por día (las testsuites sin esa columna, o con ella en horas, se
 actualizan solas);
 toda observación o cambio se agrega al campo Observaciones con su fecha (nunca se borra historial).
 """
@@ -26,7 +26,8 @@ TIEMPO = COLUMNAS.index("Minutos Estimados")       # posición desde 0 (columna 
 TITULO_HORAS = "Horas Estimadas"                  # título anterior de la columna L: se convierte a minutos
 COLUMNAS_SIN_TIEMPO = COLUMNAS[:TIEMPO] + COLUMNAS[TIEMPO + 1:]   # formato anterior, que se sigue aceptando
 ULTIMA = openpyxl.utils.get_column_letter(len(COLUMNAS))
-MINUTOS_POR_CASO = 8 * 60 / 17                     # 17 casos por día de 8 horas
+MINUTOS_POR_CASO = 8 * 60 / 20                     # 20 casos por día de 8 horas
+MINUTOS_ANTERIORES = (8 * 60 / 17,)                # valores en minutos que puso la app antes: se actualizan solos
 HORAS_AUTOMATICAS = (8 / 15, 8 / 17)               # valores en horas que puso la app antes
 ESTADOS = ("PASS", "FAIL", "PENDIENTE")
 VERDE = PatternFill("solid", fgColor="00463C")
@@ -182,11 +183,12 @@ def _horas_a_minutos(ws):
 
 
 def _completar_tiempo(ws) -> bool:
-    """Pone los minutos a los casos que no los tienen. No cambia lo escrito a mano."""
+    """Pone los minutos a los casos sin valor o con uno que calculó la app antes. No cambia lo escrito a mano."""
     cambio = False
     for fila in ws.iter_rows(min_row=2, min_col=1, max_col=TIEMPO + 1):
         c = fila[TIEMPO]
-        if fila[0].value and c.value in (None, ""):
+        anterior = _es_numero(c.value) and any(abs(c.value - m) < 1e-9 for m in MINUTOS_ANTERIORES)
+        if fila[0].value and (c.value in (None, "") or anterior):
             c.value = MINUTOS_POR_CASO
             cambio = True
         if _es_numero(c.value) and abs(c.value - MINUTOS_POR_CASO) < 1e-9:
