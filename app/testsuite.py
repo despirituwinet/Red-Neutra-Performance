@@ -1,7 +1,7 @@
 """Testsuite en Excel con el formato oficial (Hoja1 de 15 columnas + hojas de apoyo).
 
 Reglas: estados PASS / FAIL / PENDIENTE; columna K "Automatizado Si / No" solo Si/No;
-columna L "Horas Estimadas" = 8 h / 15 casos por día (las testsuites sin esa columna se completan solas);
+columna L "Horas Estimadas" = 8 h / 17 casos por día (las testsuites sin esa columna se completan solas);
 toda observación o cambio se agrega al campo Observaciones con su fecha (nunca se borra historial).
 """
 from __future__ import annotations
@@ -24,7 +24,8 @@ ANCHOS = [11, 16, 40, 60, 12, 50, 12, 13, 13, 10, 14, 11, 52, 60, 50]
 HORAS = COLUMNAS.index("Horas Estimadas")          # posición desde 0 (columna L)
 COLUMNAS_SIN_HORAS = COLUMNAS[:HORAS] + COLUMNAS[HORAS + 1:]   # formato anterior, que se sigue aceptando
 ULTIMA = openpyxl.utils.get_column_letter(len(COLUMNAS))
-HORAS_POR_CASO = 8 / 15                            # 15 casos por día de 8 horas
+HORAS_POR_CASO = 8 / 17                            # 17 casos por día de 8 horas
+HORAS_ANTERIORES = (8 / 15,)                       # valores que puso la app antes: se actualizan solos
 ESTADOS = ("PASS", "FAIL", "PENDIENTE")
 VERDE = PatternFill("solid", fgColor="00463C")
 CAB = Font(bold=True, color="FFFFFF")
@@ -159,14 +160,17 @@ def _tiene_horas(cabecera) -> bool:
 
 
 def _completar_horas(ws) -> bool:
-    """Pone las horas a los casos que no las tienen. No cambia un valor escrito a mano."""
+    """Pone las horas a los casos sin valor o con uno que calculó la app antes. No cambia lo escrito a mano."""
     cambio = False
     for fila in ws.iter_rows(min_row=2, min_col=1, max_col=HORAS + 1):
-        if fila[0].value and fila[HORAS].value in (None, ""):
+        valor = fila[HORAS].value
+        es = lambda h: isinstance(valor, float) and abs(valor - h) < 1e-9   # Excel redondea el último decimal
+        anterior = any(es(h) for h in HORAS_ANTERIORES)
+        if fila[0].value and (valor in (None, "") or anterior):
             fila[HORAS].value = HORAS_POR_CASO
             fila[HORAS].number_format = "0.00"
             cambio = True
-        elif fila[HORAS].value == HORAS_POR_CASO:
+        elif es(HORAS_POR_CASO):
             fila[HORAS].number_format = "0.00"
     return cambio
 
@@ -244,7 +248,7 @@ def _abrir(ruta: Path):
 
 
 def completar(ruta: Path) -> bool:
-    """Agrega Horas Estimadas a una testsuite que no la tiene. Devuelve si el archivo cambió."""
+    """Agrega o actualiza Horas Estimadas en una testsuite. Devuelve si el archivo cambió."""
     wb = openpyxl.load_workbook(ruta)
     if not _preparar(wb):
         return False
