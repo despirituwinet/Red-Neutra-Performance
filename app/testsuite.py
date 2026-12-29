@@ -1,7 +1,8 @@
 """Testsuite en Excel con el formato oficial (Hoja1 de 15 columnas + hojas de apoyo).
 
 Reglas: estados PASS / FAIL / PENDIENTE; columna K "Automatizado Si / No" solo Si/No;
-columna L "Horas Estimadas" = 8 h / 17 casos por día (las testsuites sin esa columna se completan solas);
+columna L "Minutos Estimados" = 480 min / 17 casos por día (las testsuites sin esa columna, o con ella en horas, se
+actualizan solas);
 toda observación o cambio se agrega al campo Observaciones con su fecha (nunca se borra historial).
 """
 from __future__ import annotations
@@ -19,13 +20,14 @@ from openpyxl.worksheet.datavalidation import DataValidation
 
 COLUMNAS = ["Caso", "RF / CA / RN Asociado", "Escenario", "Pasos Gherkin", "Estado", "Observaciones",
             "Asignado", "Fecha inicio real", "Fecha fin real", "Criticidad", "Automatizado Si / No",
-            "Horas Estimadas", "Pasos ejecutados", "Resultado real / causa", "Evidencia marcada"]
+            "Minutos Estimados", "Pasos ejecutados", "Resultado real / causa", "Evidencia marcada"]
 ANCHOS = [11, 16, 40, 60, 12, 50, 12, 13, 13, 10, 14, 11, 52, 60, 50]
-HORAS = COLUMNAS.index("Horas Estimadas")          # posición desde 0 (columna L)
-COLUMNAS_SIN_HORAS = COLUMNAS[:HORAS] + COLUMNAS[HORAS + 1:]   # formato anterior, que se sigue aceptando
+TIEMPO = COLUMNAS.index("Minutos Estimados")       # posición desde 0 (columna L)
+TITULO_HORAS = "Horas Estimadas"                  # título anterior de la columna L: se convierte a minutos
+COLUMNAS_SIN_TIEMPO = COLUMNAS[:TIEMPO] + COLUMNAS[TIEMPO + 1:]   # formato anterior, que se sigue aceptando
 ULTIMA = openpyxl.utils.get_column_letter(len(COLUMNAS))
-HORAS_POR_CASO = 8 / 17                            # 17 casos por día de 8 horas
-HORAS_ANTERIORES = (8 / 15,)                       # valores que puso la app antes: se actualizan solos
+MINUTOS_POR_CASO = 8 * 60 / 17                     # 17 casos por día de 8 horas
+HORAS_AUTOMATICAS = (8 / 15, 8 / 17)               # valores en horas que puso la app antes
 ESTADOS = ("PASS", "FAIL", "PENDIENTE")
 VERDE = PatternFill("solid", fgColor="00463C")
 CAB = Font(bold=True, color="FFFFFF")
@@ -80,8 +82,8 @@ def crear(destino: Path, proyecto: dict, analisis: dict, casos: list[dict], comb
     for c in casos:
         obs = [linea_obs(c["observacion_dft"], "Observación DFT")] if c.get("observacion_dft") else []
         ws.append([c["id"], c["referencias"], c["escenario"], gherkin_texto(c["pasos"], c["resultado_esperado"]),
-                   "PENDIENTE", "\n".join(obs), "", None, None, c["criticidad"], "No", HORAS_POR_CASO, "", "", ""])
-    _completar_horas(ws)
+                   "PENDIENTE", "\n".join(obs), "", None, None, c["criticidad"], "No", MINUTOS_POR_CASO, "", "", ""])
+    _completar_tiempo(ws)
     _formato_cuerpo(ws)
     n = ws.max_row
     dv = DataValidation(type="list", formula1='"Si,No"', allow_blank=False, showErrorMessage=True,
@@ -154,24 +156,41 @@ def _pintar_estado(celda):
         celda.fill = PatternFill("solid", fgColor=color)
 
 
-# ------------------------------------------------------------------ columna Horas Estimadas
-def _tiene_horas(cabecera) -> bool:
-    return len(cabecera) > HORAS and str(cabecera[HORAS] or "").strip().lower() == COLUMNAS[HORAS].lower()
+# ------------------------------------------------------------------ columna Minutos Estimados
+def _titulo_tiempo(cabecera) -> str:
+    """Título de la columna L si es la del tiempo estimado (en minutos o en horas); vacío si no la tiene."""
+    titulo = str(cabecera[TIEMPO] or "").strip().lower() if len(cabecera) > TIEMPO else ""
+    return next((t for t in (COLUMNAS[TIEMPO], TITULO_HORAS) if t.lower() == titulo), "")
 
 
-def _completar_horas(ws) -> bool:
-    """Pone las horas a los casos sin valor o con uno que calculó la app antes. No cambia lo escrito a mano."""
+def _es_numero(valor) -> bool:
+    return isinstance(valor, (int, float)) and not isinstance(valor, bool)
+
+
+def _horas_a_minutos(ws):
+    """Convierte la columna L de horas a minutos: lo que calculó la app se recalcula y lo escrito a mano se pasa a minutos."""
+    ws.cell(1, TIEMPO + 1).value = COLUMNAS[TIEMPO]
+    for f in range(2, ws.max_row + 1):
+        c = ws.cell(f, TIEMPO + 1)
+        if _es_numero(c.value):
+            automatico = any(abs(c.value - h) < 1e-9 for h in HORAS_AUTOMATICAS)   # Excel redondea el último decimal
+            c.value = MINUTOS_POR_CASO if automatico else round(c.value * 60, 6)
+            c.number_format = "0"
+        elif isinstance(c.value, str) and c.value.startswith("="):
+            c.value = f"=({c.value[1:]})*60"
+            c.number_format = "0"
+
+
+def _completar_tiempo(ws) -> bool:
+    """Pone los minutos a los casos que no los tienen. No cambia lo escrito a mano."""
     cambio = False
-    for fila in ws.iter_rows(min_row=2, min_col=1, max_col=HORAS + 1):
-        valor = fila[HORAS].value
-        es = lambda h: isinstance(valor, float) and abs(valor - h) < 1e-9   # Excel redondea el último decimal
-        anterior = any(es(h) for h in HORAS_ANTERIORES)
-        if fila[0].value and (valor in (None, "") or anterior):
-            fila[HORAS].value = HORAS_POR_CASO
-            fila[HORAS].number_format = "0.00"
+    for fila in ws.iter_rows(min_row=2, min_col=1, max_col=TIEMPO + 1):
+        c = fila[TIEMPO]
+        if fila[0].value and c.value in (None, ""):
+            c.value = MINUTOS_POR_CASO
             cambio = True
-        elif es(HORAS_POR_CASO):
-            fila[HORAS].number_format = "0.00"
+        if _es_numero(c.value) and abs(c.value - MINUTOS_POR_CASO) < 1e-9:
+            c.number_format = "0"
     return cambio
 
 
@@ -181,12 +200,12 @@ def _correr_rangos(rangos) -> str:
     out = []
     for r in str(rangos).split():
         c1, f1, c2, f2 = openpyxl.utils.range_boundaries(r)
-        c1, c2 = c1 + (c1 > HORAS), min(c2 + (c2 > HORAS), 16384)
+        c1, c2 = c1 + (c1 > TIEMPO), min(c2 + (c2 > TIEMPO), 16384)
         out.append(f"{letra(c1)}{f1}:{letra(c2)}{f2}")
     return " ".join(out)
 
 
-def _insertar_horas(ws):
+def _insertar_tiempo(ws):
     """Inserta la columna L y corre las siguientes con su contenido, ancho, listas, formatos y enlaces."""
     anchos = {}
     for d in list(ws.column_dimensions.values()):
@@ -195,10 +214,10 @@ def _insertar_horas(ws):
     combinadas = [str(r) for r in ws.merged_cells.ranges]
     for r in combinadas:
         ws.unmerge_cells(r)
-    ws.insert_cols(HORAS + 1)
+    ws.insert_cols(TIEMPO + 1)
     for r in combinadas:
         ws.merge_cells(_correr_rangos(r))
-    for fila in ws.iter_rows(min_col=HORAS + 2):
+    for fila in ws.iter_rows(min_col=TIEMPO + 2):
         for c in fila:
             if c.hyperlink:
                 c.hyperlink.ref = c.coordinate
@@ -211,18 +230,18 @@ def _insertar_horas(ws):
     if ws.auto_filter.ref:
         ws.auto_filter.ref = _correr_rangos(ws.auto_filter.ref)
         for f in ws.auto_filter.filterColumn:
-            f.colId += f.colId >= HORAS
+            f.colId += f.colId >= TIEMPO
     if anchos:
         ws.column_dimensions.clear()
         for i, (ancho, oculta) in anchos.items():
-            d = ws.column_dimensions[openpyxl.utils.get_column_letter(i + (i > HORAS))]
+            d = ws.column_dimensions[openpyxl.utils.get_column_letter(i + (i > TIEMPO))]
             d.width, d.hidden = ancho, oculta
-    ws.column_dimensions[openpyxl.utils.get_column_letter(HORAS + 1)].width = ANCHOS[HORAS]
-    cab, cuerpo = ws.cell(1, HORAS + 1, COLUMNAS[HORAS]), range(2, ws.max_row + 1)
+    ws.column_dimensions[openpyxl.utils.get_column_letter(TIEMPO + 1)].width = ANCHOS[TIEMPO]
+    cab, cuerpo = ws.cell(1, TIEMPO + 1, COLUMNAS[TIEMPO]), range(2, ws.max_row + 1)
     cab.fill, cab.font, cab.alignment = VERDE, CAB, Alignment(wrap_text=True, vertical="center")
     for f in cuerpo:
-        c = ws.cell(f, HORAS + 1)
-        c._style = copy(ws.cell(f, HORAS)._style)   # mismo aspecto que la columna K
+        c = ws.cell(f, TIEMPO + 1)
+        c._style = copy(ws.cell(f, TIEMPO)._style)   # mismo aspecto que la columna K
 
 
 def _preparar(wb) -> bool:
@@ -232,10 +251,14 @@ def _preparar(wb) -> bool:
         if nombre not in wb.sheetnames:
             continue
         ws = wb[nombre]
-        if not _tiene_horas([c.value for c in ws[1]]):
-            _insertar_horas(ws)
+        titulo = _titulo_tiempo([c.value for c in ws[1]])
+        if not titulo:
+            _insertar_tiempo(ws)
             cambio = True
-        cambio |= _completar_horas(ws)
+        elif titulo == TITULO_HORAS:
+            _horas_a_minutos(ws)
+            cambio = True
+        cambio |= _completar_tiempo(ws)
     return cambio
 
 
@@ -248,7 +271,7 @@ def _abrir(ruta: Path):
 
 
 def completar(ruta: Path) -> bool:
-    """Agrega o actualiza Horas Estimadas en una testsuite. Devuelve si el archivo cambió."""
+    """Agrega Minutos Estimados a una testsuite, o la convierte si estaba en horas. Devuelve si el archivo cambió."""
     wb = openpyxl.load_workbook(ruta)
     if not _preparar(wb):
         return False
@@ -267,7 +290,10 @@ def validar(ruta: Path) -> list[str]:
     if "Hoja1" not in wb.sheetnames:
         return ["Falta la hoja 'Hoja1' con los casos"]
     cab = [str(c.value or "").strip() for c in wb["Hoja1"][1]]
-    esperadas = COLUMNAS if _tiene_horas(cab) else COLUMNAS_SIN_HORAS
+    titulo = _titulo_tiempo(cab)
+    if titulo:   # vale en minutos o en horas (se convierte al guardarla)
+        cab[TIEMPO] = COLUMNAS[TIEMPO]
+    esperadas = COLUMNAS if titulo else COLUMNAS_SIN_TIEMPO
     cab = cab[:len(esperadas)]
     errores = [f"Columna {openpyxl.utils.get_column_letter(i+1)}: se esperaba '{e}' y dice '{r}'"
                for i, (e, r) in enumerate(zip(esperadas, cab + [""] * len(esperadas))) if e.lower() != r.lower()]
@@ -285,13 +311,13 @@ def leer_casos(ruta: Path) -> list[dict]:
     wb = openpyxl.load_workbook(ruta, read_only=True)
     out = []
     filas = wb["Hoja1"].iter_rows(values_only=True)
-    con_horas = _tiene_horas(next(filas, ()))
+    con_tiempo = bool(_titulo_tiempo(next(filas, ())))
     for f in filas:
         if not f or not f[0]:
             continue
         f = list(f) + [None] * (len(COLUMNAS) - len(f))
-        if con_horas:   # así los índices valen para el formato nuevo y el anterior
-            del f[HORAS]
+        if con_tiempo:   # así los índices valen para el formato nuevo y el anterior
+            del f[TIEMPO]
         rf = re.match(r"CP(\d+)-", str(f[0]))
         out.append({"caso": f[0], "rf": f"RF-{rf.group(1)}" if rf else "", "referencias": f[1] or "",
                     "escenario": f[2] or "", "gherkin": f[3] or "", "estado": (f[4] or "PENDIENTE").upper(),
@@ -455,8 +481,8 @@ def aplicar_version(ruta: Path, n: int, res: dict, combos: dict, items: list[dic
         if c.get("observacion_dft"):
             obs.append(linea_obs(c["observacion_dft"], "Observación DFT"))
         ws.append([c["id"], c["referencias"], c["escenario"], gherkin_texto(c["pasos"], c["resultado_esperado"]),
-                   "PENDIENTE", "\n".join(obs), "", None, None, c["criticidad"], "No", HORAS_POR_CASO, "", "", ""])
-    _completar_horas(ws)
+                   "PENDIENTE", "\n".join(obs), "", None, None, c["criticidad"], "No", MINUTOS_POR_CASO, "", "", ""])
+    _completar_tiempo(ws)
     _formato_cuerpo(ws)
     _ampliar_hoja1(ws)
 

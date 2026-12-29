@@ -25,10 +25,10 @@ Evidencias: solo en el PC del analista que ejecuta (runner), en `evidencias/<pro
 13. Registrar defectos de los FAIL (`Observaciones/defectos_<fecha>.md`) y regresión tras la corrección.
 
 ## Reglas de la testsuite (Hoja1, 15 columnas)
-`Caso | RF / CA / RN Asociado | Escenario | Pasos Gherkin | Estado | Observaciones | Asignado | Fecha inicio real | Fecha fin real | Criticidad | Automatizado Si / No | Horas Estimadas | Pasos ejecutados | Resultado real / causa | Evidencia marcada`
+`Caso | RF / CA / RN Asociado | Escenario | Pasos Gherkin | Estado | Observaciones | Asignado | Fecha inicio real | Fecha fin real | Criticidad | Automatizado Si / No | Minutos Estimados | Pasos ejecutados | Resultado real / causa | Evidencia marcada`
 - Estados: solo **PASS / FAIL / PENDIENTE**. Un bloqueo de ambiente o de datos no es FAIL: queda PENDIENTE con observación.
 - Columna K: solo **Si / No** (Si = todos los pasos del caso están programados).
-- Columna L "Horas Estimadas": 8/17 h por caso (17 casos por día de 8 horas); la app la completa sola.
+- Columna L "Minutos Estimados": 480/17 min por caso (17 casos por día de 8 horas); la app la completa sola.
 - Observaciones: **siempre con fecha** `dd/mm/aaaa – Tipo: texto`, también los cambios y levantamientos. Nunca se borra historial.
 - IDs: `CP<RF>-<correlativo global>` (CP18-01 … CP20-30 …).
 - Asignado: Daniel, Priscila, Percy o vacío (= "Sin asignar").
