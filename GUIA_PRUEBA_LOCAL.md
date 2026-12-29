@@ -44,7 +44,7 @@ iniciar_prueba_local.bat Percy
 
 ## 6. Si algo falla
 - **"Excel abierto":** cierra la testsuite en Excel y vuelve a intentar.
-- **El caso queda PENDIENTE con una observación de bloqueo:** revisa la VPN, las credenciales o el dato de prueba; no es un FAIL.
+- **El caso queda Blocked con una observación de bloqueo:** revisa la VPN, las credenciales o el dato de prueba; no es un Failed.
 - **Una pantalla no se deja ubicar por su etiqueta:** revisa la captura y el trace del paso, y usa `proyectos\<proyecto>\pages.py.ejemplo` (ver README).
 - **Para cerrar todo:** cierra la ventana del runner y la ventana "QA - app web".
 

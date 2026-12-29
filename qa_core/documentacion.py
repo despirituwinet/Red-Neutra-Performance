@@ -237,7 +237,7 @@ def _datos_documento(
         "CA vinculados": _texto(base.get("CA vinculados")) or ca,
         "RT vinculadas": _texto(base.get("RT vinculadas")) or rt,
         "Encargado": _texto(base.get("Asignado")) or "Sin asignar",
-        "Estado": estado,
+        "Estado": "Passed" if estado.upper() == "PASS" else "Failed" if estado.upper() == "FAIL" else estado,
     }
     return datos, pasos
 
@@ -475,10 +475,10 @@ def eliminar_caso(proyecto_dir: Path | str, caso: str) -> bool:
 
 
 def generar_casos_aprobados(proyecto_dir: Path | str) -> list[Path]:
-    """Genera fichas para todos los casos que ya figuran PASS en la testsuite."""
+    """Genera fichas para todos los casos que ya figuran Passed en la testsuite."""
     generados: list[Path] = []
     for fila in _filas_testsuite(proyecto_dir):
         caso = _texto(fila.get("Caso"))
-        if caso and _texto(fila.get("Estado")).upper() == "PASS":
+        if caso and _texto(fila.get("Estado")).upper() in ("PASSED", "PASS"):
             generados.append(generar_caso(proyecto_dir, caso, estado="PASS"))
     return generados

@@ -1,8 +1,8 @@
 """Testsuite en Excel con el formato oficial (Hoja1 de 15 columnas + hojas de apoyo).
 
-Reglas: estados PASS / FAIL / PENDIENTE; columna K "Automatizado Si / No" solo Si/No;
-columna L "Horas Estimadas" = 8 h / 20 casos por día (las testsuites sin esa columna, o con ella en minutos, se
-actualizan solas);
+Reglas: estados No ejecutado (inicial) / Passed / Failed / Blocked / Desestimado; columna K "Automatizado Si / No" solo Si/No;
+columna L "Horas Estimadas" = 8 h / 20 casos por día. Las testsuites con un formato anterior (sin esa columna, con ella
+en minutos o con los estados PASS / FAIL / PENDIENTE) se actualizan solas;
 toda observación o cambio se agrega al campo Observaciones con su fecha (nunca se borra historial).
 """
 from __future__ import annotations
@@ -31,15 +31,26 @@ ULTIMA = openpyxl.utils.get_column_letter(len(COLUMNAS))
 HORAS_POR_CASO = 8 / 20                            # 20 casos por día de 8 horas
 HORAS_ANTERIORES = (8 / 15, 8 / 17)                # valores que puso la app antes: se actualizan solos
 MINUTOS_ANTERIORES = (480 / 17, 480 / 20)          # los mismos, cuando la columna estaba en minutos
-ESTADOS = ("PASS", "FAIL", "PENDIENTE")
+ESTADOS = ("No ejecutado", "Passed", "Failed", "Blocked", "Desestimado")
+INICIAL = ESTADOS[0]
+# Escrituras que también se aceptan: las del formato anterior y las que envía el runner.
+EQUIVALENTES = {e.lower(): e for e in ESTADOS} | {"pendiente": INICIAL, "pass": "Passed", "fail": "Failed",
+                                                  "bloqueado": "Blocked"}
+LISTA_ESTADOS = '"' + ",".join(ESTADOS) + '"'
 VERDE = PatternFill("solid", fgColor="00463C")
 CAB = Font(bold=True, color="FFFFFF")
 CUERPO = Alignment(wrap_text=True, vertical="top")
-FILL_ESTADO = {"PASS": "DFF3E8", "FAIL": "FFE3DD", "PENDIENTE": "FFF1C9"}
+FILL_ESTADO = {INICIAL: "FFF1C9", "Passed": "DFF3E8", "Failed": "FFE3DD", "Blocked": "FFD9A8", "Desestimado": "E3E6E5"}
 
 
 class ExcelAbierto(RuntimeError):
     pass
+
+
+def estado_actual(valor) -> str:
+    """Estado con la escritura oficial. Vacío es No ejecutado; un valor desconocido queda igual."""
+    texto = str(valor or "").strip()
+    return EQUIVALENTES.get(texto.lower(), texto) or INICIAL
 
 
 def hoy() -> str:
@@ -85,7 +96,7 @@ def crear(destino: Path, proyecto: dict, analisis: dict, casos: list[dict], comb
     for c in casos:
         obs = [linea_obs(c["observacion_dft"], "Observación DFT")] if c.get("observacion_dft") else []
         ws.append([c["id"], c["referencias"], c["escenario"], gherkin_texto(c["pasos"], c["resultado_esperado"]),
-                   "PENDIENTE", "\n".join(obs), "", None, None, c["criticidad"], "No", HORAS_POR_CASO, "", "", ""])
+                   INICIAL, "\n".join(obs), "", None, None, c["criticidad"], "No", HORAS_POR_CASO, "", "", ""])
     _completar_tiempo(ws)
     _formato_cuerpo(ws)
     n = ws.max_row
@@ -93,7 +104,7 @@ def crear(destino: Path, proyecto: dict, analisis: dict, casos: list[dict], comb
                         errorTitle="Valor no permitido", error="Solo se permite Si o No")
     dv.add(f"K2:K{max(n, 2)}")
     ws.add_data_validation(dv)
-    dv2 = DataValidation(type="list", formula1='"' + ",".join(ESTADOS) + '"', allow_blank=False)
+    dv2 = DataValidation(type="list", formula1=LISTA_ESTADOS, allow_blank=False)
     dv2.add(f"E2:E{max(n, 2)}")
     ws.add_data_validation(dv2)
     if analistas:
@@ -154,7 +165,7 @@ def _formato_cuerpo(ws):
 
 
 def _pintar_estado(celda):
-    color = FILL_ESTADO.get(str(celda.value or "").upper())
+    color = FILL_ESTADO.get(estado_actual(celda.value))
     if color:
         celda.fill = PatternFill("solid", fgColor=color)
 
@@ -270,6 +281,29 @@ def _actualizar_analistas(ws) -> bool:
     return cambio
 
 
+# ------------------------------------------------------------------ estados
+def _actualizar_estados(ws) -> bool:
+    """Pasa los estados del formato anterior (PASS / FAIL / PENDIENTE) a los actuales, en los casos y en la lista."""
+    cambio = False
+    for fila in ws.iter_rows(min_row=2, max_col=5):
+        c = fila[4]
+        if fila[0].value and c.value != (nuevo := estado_actual(c.value)):
+            c.value, cambio = nuevo, True
+            _pintar_estado(c)
+    if ws.title != "Hoja1":
+        return cambio
+    listas = [dv for dv in ws.data_validations.dataValidation if dv.type == "list" and re.match(r"E\d", str(dv.sqref))]
+    if not listas:
+        dv = DataValidation(type="list", formula1=LISTA_ESTADOS, allow_blank=False)
+        dv.add(f"E2:E{max(ws.max_row, 2)}")
+        ws.add_data_validation(dv)
+        return True
+    for dv in listas:
+        if dv.formula1 != LISTA_ESTADOS:
+            dv.formula1, cambio = LISTA_ESTADOS, True
+    return cambio
+
+
 def _preparar(wb) -> bool:
     """Lleva un libro del formato anterior al actual. Devuelve si cambió algo."""
     cambio = False
@@ -286,6 +320,7 @@ def _preparar(wb) -> bool:
             cambio = True
         cambio |= _completar_tiempo(ws)
         cambio |= _actualizar_analistas(ws)
+        cambio |= _actualizar_estados(ws)
     return cambio
 
 
@@ -298,7 +333,7 @@ def _abrir(ruta: Path):
 
 
 def completar(ruta: Path) -> bool:
-    """Agrega Horas Estimadas a una testsuite, o la convierte si estaba en minutos. Devuelve si el archivo cambió."""
+    """Lleva una testsuite de un formato anterior al actual. Devuelve si el archivo cambió."""
     wb = openpyxl.load_workbook(ruta)
     if not _preparar(wb):
         return False
@@ -327,8 +362,8 @@ def validar(ruta: Path) -> list[str]:
     for fila in wb["Hoja1"].iter_rows(min_row=2, values_only=True):
         if not fila[0]:
             continue
-        if fila[4] and str(fila[4]).upper() not in ESTADOS:
-            errores.append(f"{fila[0]}: estado '{fila[4]}' no permitido (PASS/FAIL/PENDIENTE)")
+        if estado_actual(fila[4]) not in ESTADOS:
+            errores.append(f"{fila[0]}: estado '{fila[4]}' no permitido ({' / '.join(ESTADOS)})")
         if fila[10] and str(fila[10]) not in ("Si", "No"):
             errores.append(f"{fila[0]}: Automatizado '{fila[10]}' no permitido (Si/No)")
     return errores[:20]
@@ -348,7 +383,7 @@ def leer_casos(ruta: Path) -> list[dict]:
             del f[TIEMPO]
         rf = re.match(r"CP(\d+)-", str(f[0]))
         out.append({"caso": f[0], "rf": f"RF-{rf.group(1)}" if rf else "", "referencias": f[1] or "",
-                    "escenario": f[2] or "", "gherkin": f[3] or "", "estado": (f[4] or "PENDIENTE").upper(),
+                    "escenario": f[2] or "", "gherkin": f[3] or "", "estado": estado_actual(f[4]),
                     "observaciones": f[5] or "", "asignado": usuarios.get(str(f[6] or "").strip().lower(), f[6] or ""), "inicio": _fecha(f[7]),
                     "fin": _fecha(f[8]), "criticidad": f[9] or "", "automatizado": f[10] or "No",
                     "pasos_ejecutados": f[11] or "", "resultado": f[12] or "", "evidencia": f[13] or ""})
@@ -491,14 +526,15 @@ def aplicar_version(ruta: Path, n: int, res: dict, combos: dict, items: list[dic
         elif caso in modificados:
             c = modificados[caso]
             fin = _fecha(f[8].value)
-            previo = f[4].value or "PENDIENTE"
+            previo = estado_actual(f[4].value)
             _agregar_obs(f[5], linea_obs(f"Modificado en la v{n}: {c['motivo']}. Estado anterior: {previo}"
                                          + (f" ({fin})" if fin else ""), "Cambio de versión"))
             if c.get("observacion_dft"):
                 _agregar_obs(f[5], linea_obs(c["observacion_dft"], "Observación DFT"))
             f[1].value, f[2].value = c["referencias"], c["escenario"]
             f[3].value = gherkin_texto(c["pasos"], c["resultado_esperado"])
-            f[4].value, f[9].value, f[10].value = "PENDIENTE", c["criticidad"], "No"
+            f[4].value = previo if previo == "Desestimado" else INICIAL   # solo una persona lo vuelve a habilitar
+            f[9].value, f[10].value = c["criticidad"], "No"
             for i in (7, 8, 12, 13, 14):   # fechas, pasos ejecutados, resultado y evidencia de la versión anterior
                 f[i].value = None
             _pintar_estado(f[4])
@@ -509,7 +545,7 @@ def aplicar_version(ruta: Path, n: int, res: dict, combos: dict, items: list[dic
         if c.get("observacion_dft"):
             obs.append(linea_obs(c["observacion_dft"], "Observación DFT"))
         ws.append([c["id"], c["referencias"], c["escenario"], gherkin_texto(c["pasos"], c["resultado_esperado"]),
-                   "PENDIENTE", "\n".join(obs), "", None, None, c["criticidad"], "No", HORAS_POR_CASO, "", "", ""])
+                   INICIAL, "\n".join(obs), "", None, None, c["criticidad"], "No", HORAS_POR_CASO, "", "", ""])
     _completar_tiempo(ws)
     _formato_cuerpo(ws)
     _ampliar_hoja1(ws)

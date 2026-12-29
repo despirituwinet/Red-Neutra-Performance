@@ -153,18 +153,21 @@ def aplicar_resultado(tid: str, r: dict):
     evid_rel = str(carpeta_caso(p.dir, r["caso"], t["fecha_dir"])) + "\\"
     capturas = [Path(e).name for e in r.get("evidencias", []) if e.endswith(".png")]
     pasos_txt = "\n".join(("✓ " if x["ok"] else "✗ ") + x["texto"] for x in r.get("pasos", []))
-    quien = t["analista"]
+    quien, estado = t["analista"], testsuite.estado_actual(r["estado"])   # el runner envía PASS / FAIL / BLOQUEADO
     if r["estado"] == "BLOQUEADO":
         cambios = {"+obs": testsuite.linea_obs(f"No ejecutado por bloqueo de ambiente o datos ({quien}): {r['causa']}",
                                                "Ejecución automatizada")}
+        previo = next((c["estado"] for c in testsuite.leer_casos(p.testsuite) if c["caso"] == r["caso"]), "")
+        if previo == testsuite.INICIAL:   # un resultado anterior no se pierde por un bloqueo
+            cambios["Estado"] = estado
     else:
         cambios = {
-            "Estado": r["estado"], "Fecha inicio real": r["inicio"][:10], "Fecha fin real": r["fin"][:10],
+            "Estado": estado, "Fecha inicio real": r["inicio"][:10], "Fecha fin real": r["fin"][:10],
             "Pasos ejecutados": pasos_txt,
             "Resultado real / causa": ("Todos los pasos cumplieron el resultado esperado." if r["estado"] == "PASS"
                                        else f"Causa: {r['causa']}"),
             "Evidencia marcada": evid_rel + (capturas[-1] if capturas else ""),
-            "+obs": testsuite.linea_obs(f"{r['estado']} ({quien})" + (f" – {r['causa']}" if r["estado"] == "FAIL" else ""),
+            "+obs": testsuite.linea_obs(f"{estado} ({quien})" + (f" – {r['causa']}" if r["estado"] == "FAIL" else ""),
                                         "Ejecución automatizada"),
         }
     with lock(p.slug):
@@ -241,7 +244,7 @@ def _defectos(p: Proyecto, t: dict):
     with open(f, "a", encoding="utf-8") as out:
         if nuevo:
             out.write(f"# Defectos para registrar · {p.data.get('codigo') or p.data['nombre']}\n\n"
-                      "Generado desde los casos en FAIL. Tras la corrección, re-ejecutar el caso (regresión).\n\n")
+                      "Generado desde los casos en Failed. Tras la corrección, re-ejecutar el caso (regresión).\n\n")
         for r in fallas:
             c = casos.get(r["caso"], {})
             out.write(f"## {r['caso']} · {c.get('escenario', '')}\n\n"

@@ -6,6 +6,8 @@
     const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),3200)};
     const SIN='Sin asignar';
+    const ESTADOS=['No ejecutado','Passed','Failed','Blocked','Desestimado'];   // los mismos del Excel (app/testsuite.py)
+    const DEL_RUNNER={PASS:'Passed',FAIL:'Failed',BLOQUEADO:'Blocked'};
     let siguiendo=false,CFG={},P=null,CASOS=[],SEL=new Set(),archivo=null,poll=null,expoll=null,ultimoTrabajo=null,ejecutando=false,ADIC=[],anxEstado=null,DOC=null,NV={dft:null,anx:[],quitar:new Set()};
 
     async function api(url,opt={}){
@@ -340,7 +342,7 @@
         const rfs=[...new Set(CASOS.map(c=>c.rf))];
         const cuenta=k=>CASOS.filter(c=>c.criticidad===k).length;
         $('kpi').innerHTML=[['Casos',CASOS.length],['RF',rfs.length],['Obs. DFT',obs.length],['Alta',cuenta('Alta')],['Media',cuenta('Media')],
-            ['PASS',CASOS.filter(c=>c.estado==='PASS').length],['FAIL',CASOS.filter(c=>c.estado==='FAIL').length]].map(([k,v])=>`<div><b>${v}</b>${k}</div>`).join('');
+            ...ESTADOS.slice(1).map(e=>[e,CASOS.filter(c=>c.estado===e).length])].map(([k,v])=>`<div><b>${v}</b>${k}</div>`).join('');
         $('prev').innerHTML=rfs.map(rf=>CASOS.find(c=>c.rf===rf)).map(c=>`<tr><td data-l="Caso">${esc(c.caso)}</td><td data-l="RF / CA / RN">${esc(c.referencias)}</td><td data-l="Escenario">${esc(c.escenario)}</td><td data-l="Criticidad"><span class="pill ${c.criticidad==='Alta'?'alta':'media'}">${esc(c.criticidad)}</span></td></tr>`).join('');
         $('dlMd').hidden=!DOC?.dft;
         pintarCambios();
@@ -452,18 +454,18 @@
     };
 
     // filtros
-    const pill=e=>`<span class="pill ${e==='PASS'?'okp':e==='FAIL'?'fail':'pend'}">${esc(e)}</span>`;
+    const pill=e=>`<span class="pill ${e==='Passed'?'okp':e==='Failed'?'fail':e==='Desestimado'?'no':'pend'}">${esc(e)}</span>`;
     function filtros(){
         const rfs=[...new Set(CASOS.map(c=>c.rf))].sort();const fr=$('fRf'),v=fr.value;
         fr.innerHTML='<option value="">Seleccione</option><option value="*">Todos los RF</option>'+rfs.map(r=>`<option>${esc(r)}</option>`).join('');fr.value=v;
-        const ests=[...new Set(CASOS.map(c=>c.estado||'PENDIENTE'))].sort(),fe=$('fEs'),ve=fe.value;
+        const ests=[...new Set([...ESTADOS,...CASOS.map(c=>c.estado)])],fe=$('fEs'),ve=fe.value;
         fe.innerHTML='<option value="">Todos</option>'+ests.map(e=>`<option>${esc(e)}</option>`).join('');fe.value=ve;
         pintarLista();
     }
     function filtrados(){
         const an=$('fAn').value,rf=$('fRf').value,q=$('fQ').value.trim().toLowerCase(),au=$('fAu').value,es=$('fEs').value;
         const okAu=c=>!au||(au==='pend'?(c.pendientes||[]).length>0:c.automatizado===au);
-        return CASOS.filter(c=>(an==='*'||(an===''?!c.asignado:c.asignado===an))&&(!rf||rf==='*'||c.rf===rf)&&(!q||(c.caso+' '+c.escenario).toLowerCase().includes(q))&&okAu(c)&&(!es||(c.estado||'PENDIENTE')===es));
+        return CASOS.filter(c=>(an==='*'||(an===''?!c.asignado:c.asignado===an))&&(!rf||rf==='*'||c.rf===rf)&&(!q||(c.caso+' '+c.escenario).toLowerCase().includes(q))&&okAu(c)&&(!es||c.estado===es));
     }
     const ABIERTOS=new Set();
     const detalleCaso=c=>`<tr class="det"><td></td><td colspan="7" data-l=""><div class="dg">
@@ -475,8 +477,8 @@
    <textarea rows="2" data-c="${esc(c.caso)}" placeholder="Ej.: usar el nombre del campo como dice el sistema: 'Tipo proyecto' (no 'Tipo de proyecto' del DFT)"></textarea>
    <div class="row mt-6"><button type="button" data-c="${esc(c.caso)}" data-t="Pauta de automatización">Enviar pauta a Claude</button><button type="button" data-c="${esc(c.caso)}" data-t="Observación">Agregar observación</button><button type="button" data-c="${esc(c.caso)}" data-t="Levantada">Levantar</button></div></div>
   </div></td></tr>`;
-    // Con la testsuite aprobada se ejecuta todo caso programado; si le faltan datos, el runner lo deja BLOQUEADO, no FAIL.
-    const ejecutable=c=>P.etapa==='automatizado'&&c.automatizado==='Si';
+    // Con la testsuite aprobada se ejecuta todo caso programado; si le faltan datos, el runner lo deja Blocked, no Failed. Un caso Desestimado no se ejecuta.
+    const ejecutable=c=>P.etapa==='automatizado'&&c.automatizado==='Si'&&c.estado!=='Desestimado';
     // Se puede marcar y asignar cualquier caso; al ejecutar solo van los que están listos.
     const listos=()=>CASOS.filter(c=>SEL.has(c.caso)&&ejecutable(c)).map(c=>c.caso);
     function sinCasos(){
@@ -504,7 +506,7 @@
         $('all').checked=fs.length>0&&fs.every(c=>SEL.has(c.caso));
         $('runSel').disabled=ejecutando||!listos().length;
         $('runSel').title=SEL.size&&!listos().length?'Los casos seleccionados aún no están listos para ejecutar':'';
-        $('runFail').disabled=ejecutando||!CASOS.some(c=>c.estado==='FAIL'&&c.automatizado==='Si')||P.etapa!=='automatizado';
+        $('runFail').disabled=ejecutando||!CASOS.some(c=>c.estado==='Failed'&&c.automatizado==='Si')||P.etapa!=='automatizado';
     }
     $('all').onchange=()=>{filtrados().forEach(c=>$('all').checked?SEL.add(c.caso):SEL.delete(c.caso));pintarLista()};
     $('fAn').onchange=pintarLista;
@@ -516,7 +518,7 @@
         if(!q){ul.hidden=true;$('fQ').setAttribute('aria-expanded','false');return}
         const hits=CASOS.filter(c=>(c.caso+' '+c.escenario).toLowerCase().includes(q)).slice(0,12);
         ul.innerHTML=hits.length
-        ? hits.map(c=>`<li role="option" data-c="${esc(c.caso)}"><b>${esc(c.caso)}</b>${esc(c.escenario)}<small>${esc(c.rf)} · ${esc(c.estado||'PENDIENTE')}</small></li>`).join('')
+        ? hits.map(c=>`<li role="option" data-c="${esc(c.caso)}"><b>${esc(c.caso)}</b>${esc(c.escenario)}<small>${esc(c.rf)} · ${esc(c.estado)}</small></li>`).join('')
         : '<li class="empty">Sin coincidencias</li>';
         ul.hidden=false;$('fQ').setAttribute('aria-expanded','true');
         ul.querySelectorAll('li[data-c]').forEach(li=>li.onclick=()=>{ $('fQ').value=li.dataset.c; ul.hidden=true; $('fQ').setAttribute('aria-expanded','false'); pintarLista(); });
@@ -580,8 +582,8 @@
     // ---------------------------------------------------------------- ejecución
     function abrirModal(casos,omitidos=0){
         const n=$('optDemo').checked?0:CASOS.filter(c=>casos.includes(c.caso)&&(c.pendientes||[]).length).length;
-        const om=omitidos?`Se ejecutará${casos.length===1?'':'n'} ${plural(casos.length,'caso','casos')}. Se omite${omitidos===1?'':'n'} ${plural(omitidos,'caso seleccionado','casos seleccionados')} por tener pasos por programar. `:'';
-        $('mdlPend').hidden=!n&&!om;$('mdlPend').textContent=om+(n?`${plural(n,'caso seleccionado tiene','casos seleccionados tienen')} datos por completar y quedará${n===1?' BLOQUEADO':'n BLOQUEADOS'} al llegar a ese dato.`:'');
+        const om=omitidos?`Se ejecutará${casos.length===1?'':'n'} ${plural(casos.length,'caso','casos')}. Se omite${omitidos===1?'':'n'} ${plural(omitidos,'caso seleccionado','casos seleccionados')} por no estar listos (pasos por programar o Desestimado). `:'';
+        $('mdlPend').hidden=!n&&!om;$('mdlPend').textContent=om+(n?`${plural(n,'caso seleccionado tiene','casos seleccionados tienen')} datos por completar y quedará${n===1?'':'n'} como Blocked al llegar a ese dato.`:'');
         $('mdl').classList.add('on'); $('mOk').focus();
     }
     function cerrarModal(){ $('mdl').classList.remove('on'); }
@@ -648,7 +650,7 @@
                 $('exBar').style.width=(total?Math.round(hechos/total*100):0)+'%';
                 $('exTit').textContent=textoEstado(t);
                 $('exEst').textContent=`${hechos} de ${total} casos`;pintarControles(t);
-                $('exRes').innerHTML=resultados.map(r=>`<div class="rc ${esc(r.estado)}" title="${esc(r.detalle||'')}"><span>${esc(r.caso)}</span><b>${esc(r.estado)}</b></div>`).join('');
+                $('exRes').innerHTML=resultados.map(r=>`<div class="rc ${esc(r.estado.toLowerCase())}" title="${esc(r.detalle||'')}"><span>${esc(r.caso)}</span><b>${esc(DEL_RUNNER[r.estado]||r.estado)}</b></div>`).join('');
                 $('exLog').innerHTML=(t.log||[]).map(l=>`<p>${esc(l)}</p>`).join('');
                 $('exLog').scrollTop=$('exLog').scrollHeight;
                 if(FIN[t.estado]){
@@ -668,8 +670,8 @@
         abrirModal(casos,SEL.size-casos.length);$('mOk').onclick=()=>{cerrarModal();lanzarEjecucion(casos)};
     };
     $('runFail').onclick=()=>{
-        const fails=CASOS.filter(c=>c.estado==='FAIL'&&c.automatizado==='Si').map(c=>c.caso);
-        if(!fails.length)return toast('No hay casos FAIL automatizados');
+        const fails=CASOS.filter(c=>c.estado==='Failed'&&c.automatizado==='Si').map(c=>c.caso);
+        if(!fails.length)return toast('No hay casos Failed automatizados');
         abrirModal(fails);$('mOk').onclick=()=>{cerrarModal();lanzarEjecucion(fails)};
     };
     $('dlDef').onclick=()=>location.href=`/api/proyectos/${P.slug}/descargar/defectos`;

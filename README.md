@@ -20,7 +20,7 @@ Analista ──navegador──▶ Servidor web (FastAPI)            PC del anali
 ## Nueva versión de la documentación
 En un proyecto existente, **Subir nueva versión del DFT** acepta un DFT corregido, anexos nuevos o ambos. La v2 parte de la testsuite v1:
 - **Sin cambios:** el caso conserva código, estado, asignación, observaciones y automatización.
-- **Modificado:** conserva código, asignación e historial, y vuelve a PENDIENTE.
+- **Modificado:** conserva código, asignación e historial, y vuelve a No ejecutado (un caso Desestimado sigue así).
 - **Nuevo:** recibe el siguiente código disponible.
 - **Por retirar:** el analista decide si se retira (pasa a la hoja "Casos retirados") o se mantiene. Sin esa decisión no se puede aprobar.
 
@@ -77,8 +77,8 @@ proyectos/<p>/  Documento, Evidencias, Observaciones, TestSuit, casos/{features,
 
 ## Reglas que aplica la app
 - Casos "Validar…", Gherkin en español, IDs `CP<RF>-<n>`.
-- Estados PASS / FAIL / PENDIENTE; columna K solo Si/No; columna L "Horas Estimadas" = 0.40 h por caso (20 casos por día de 8 horas); Observaciones siempre con fecha.
-- Un error de conexión, credenciales o dato `POR_DEFINIR` deja el caso PENDIENTE con observación, no FAIL.
+- Estados No ejecutado (inicial) / Passed / Failed / Blocked / Desestimado (los anteriores PASS, FAIL y PENDIENTE se convierten solos; un Desestimado no se ejecuta); columna K solo Si/No; columna L "Horas Estimadas" = 0.40 h por caso (20 casos por día de 8 horas); Observaciones siempre con fecha.
+- Un error de conexión, credenciales o dato `POR_DEFINIR` deja el caso Blocked con observación, no Failed; si ya tenía Passed o Failed, conserva ese estado.
 - Video apagado por defecto (opción puntual cuando desarrollo lo pide); trace solo si falla; capturas en cada paso.
 - El modo demo ejecuta contra la página simulada y **no** modifica el Excel.
 
@@ -109,10 +109,10 @@ Al iniciar un caso o una sesión de automatización se intenta primero el conoci
 Los selectores son genéricos (etiquetas visibles, texto de botones). En la primera corrida revisa capturas y trace; si una pantalla no se deja ubicar por su etiqueta, renombra `proyectos/<p>/pages.py.ejemplo` a `pages.py` y sobrescribe solo el método que necesites (por ejemplo `campo` o `VENTANA`). El resto sigue usando la biblioteca común.
 
 ## Fichas Word por caso aprobado
-Al terminar un caso en **PASS** y en ambiente real, `qa_core.plugin` genera automáticamente una ficha Word en:
+Al terminar un caso en **Passed** y en ambiente real, `qa_core.plugin` genera automáticamente una ficha Word en:
 
 `Documentacion/Casos de prueba/<ID del caso>.docx`
 
-Por ejemplo, `CP19-56.docx`. La ficha toma el escenario, pasos, resultado esperado y referencias de la testsuite (con el `.feature` como respaldo) y muestra el formato de caso de prueba: título, bloque, tabla de campos, pasos y estado PASS. Si un caso deja de estar en PASS, su ficha anterior se elimina. En modo demo no se generan fichas.
+Por ejemplo, `CP19-56.docx`. La ficha toma el escenario, pasos, resultado esperado y referencias de la testsuite (con el `.feature` como respaldo) y muestra el formato de caso de prueba: título, bloque, tabla de campos, pasos y estado Passed. Si un caso deja de estar en PASS, su ficha anterior se elimina. En modo demo no se generan fichas.
 
-Las fichas incluyen el campo **Pasos ejecutados** con ✓/✗ por paso. Para un fallo se puede generar una ficha de evidencia con estado FAIL (el paso fallido se marca en rojo) sin colocarla en la carpeta de aprobados.
+Las fichas incluyen el campo **Pasos ejecutados** con ✓/✗ por paso. Para un fallo se puede generar una ficha de evidencia con estado Failed (el paso fallido se marca en rojo) sin colocarla en la carpeta de aprobados.

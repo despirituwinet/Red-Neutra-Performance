@@ -22,11 +22,11 @@ Evidencias: solo en el PC del analista que ejecuta (runner), en `evidencias/<pro
 10. Steps Playwright + pytest-bdd con page objects (`qa_core/pasos_comunes.py`, `qa_core/ui.py`).
 11. Ejecutar por RF, por caso o todos (runner local con VPN).
 12. Reporte pytest-html con capturas por paso; trace solo si falla; actualizar Estado, Observaciones y fechas reales en el Excel caso a caso.
-13. Registrar defectos de los FAIL (`Observaciones/defectos_<fecha>.md`) y regresión tras la corrección.
+13. Registrar defectos de los Failed (`Observaciones/defectos_<fecha>.md`) y regresión tras la corrección.
 
 ## Reglas de la testsuite (Hoja1, 15 columnas)
 `Caso | RF / CA / RN Asociado | Escenario | Pasos Gherkin | Estado | Observaciones | Asignado | Fecha inicio real | Fecha fin real | Criticidad | Automatizado Si / No | Horas Estimadas | Pasos ejecutados | Resultado real / causa | Evidencia marcada`
-- Estados: solo **PASS / FAIL / PENDIENTE**. Un bloqueo de ambiente o de datos no es FAIL: queda PENDIENTE con observación.
+- Estados: solo **No ejecutado / Passed / Failed / Blocked / Desestimado**; todo caso inicia en No ejecutado. Un bloqueo de ambiente o de datos no es Failed: queda Blocked con observación.
 - Columna K: solo **Si / No** (Si = todos los pasos del caso están programados).
 - Columna L "Horas Estimadas": 0.40 h por caso (20 casos por día de 8 horas); la app la completa sola.
 - Observaciones: **siempre con fecha** `dd/mm/aaaa – Tipo: texto`, también los cambios y levantamientos. Nunca se borra historial.
