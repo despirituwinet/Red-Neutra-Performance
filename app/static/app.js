@@ -445,7 +445,7 @@
     const pill=e=>`<span class="pill ${e==='PASS'?'okp':e==='FAIL'?'fail':'pend'}">${esc(e)}</span>`;
     function filtros(){
         const rfs=[...new Set(CASOS.map(c=>c.rf))].sort();const fr=$('fRf'),v=fr.value;
-        fr.innerHTML='<option value="">Todos los RF</option>'+rfs.map(r=>`<option>${esc(r)}</option>`).join('');fr.value=v;
+        fr.innerHTML='<option value="">Seleccione</option><option value="*">Todos los RF</option>'+rfs.map(r=>`<option>${esc(r)}</option>`).join('');fr.value=v;
         const ests=[...new Set(CASOS.map(c=>c.estado||'PENDIENTE'))].sort(),fe=$('fEs'),ve=fe.value;
         fe.innerHTML='<option value="">Todos</option>'+ests.map(e=>`<option>${esc(e)}</option>`).join('');fe.value=ve;
         pintarLista();
@@ -453,7 +453,7 @@
     function filtrados(){
         const an=$('fAn').value,rf=$('fRf').value,q=$('fQ').value.trim().toLowerCase(),au=$('fAu').value,es=$('fEs').value;
         const okAu=c=>!au||(au==='pend'?(c.pendientes||[]).length>0:c.automatizado===au);
-        return CASOS.filter(c=>(an==='*'||(an===''?!c.asignado:c.asignado===an))&&(!rf||c.rf===rf)&&(!q||(c.caso+' '+c.escenario).toLowerCase().includes(q))&&okAu(c)&&(!es||(c.estado||'PENDIENTE')===es));
+        return CASOS.filter(c=>(an==='*'||(an===''?!c.asignado:c.asignado===an))&&(!rf||rf==='*'||c.rf===rf)&&(!q||(c.caso+' '+c.escenario).toLowerCase().includes(q))&&okAu(c)&&(!es||(c.estado||'PENDIENTE')===es));
     }
     const ABIERTOS=new Set();
     const detalleCaso=c=>`<tr class="det"><td></td><td colspan="7" data-l=""><div class="dg">
