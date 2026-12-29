@@ -477,14 +477,23 @@
   </div></td></tr>`;
     // Con la testsuite aprobada se ejecuta todo caso programado; si le faltan datos, el runner lo deja BLOQUEADO, no FAIL.
     const ejecutable=c=>P.etapa==='automatizado'&&c.automatizado==='Si';
+    // Se puede marcar y asignar cualquier caso; al ejecutar solo van los que están listos.
+    const listos=()=>CASOS.filter(c=>SEL.has(c.caso)&&ejecutable(c)).map(c=>c.caso);
+    function sinCasos(){
+        const an=$('fAn').value,rf=$('fRf').value,conRf=rf&&rf!=='*';
+        const suyos=an!=='*'&&an!==''?CASOS.filter(c=>c.asignado===an):null;
+        if(suyos&&!suyos.length)return `${an} aún no tiene casos asignados en este proyecto.`;
+        if(suyos&&conRf&&!suyos.some(c=>c.rf===rf))return `${an} no tiene casos asignados en ${rf}.`;
+        return 'Ningún caso cumple con los filtros elegidos.';
+    }
     function pintarLista(){
         const activo=$('fAn').value!=='*'||$('fRf').value||$('fQ').value.trim()||$('fAu').value||$('fEs').value;
         $('hint').hidden=!!activo;$('lst').hidden=!activo;
         const fs=filtrados();
-        $('cnt').textContent=`${fs.length} casos · ${fs.filter(c=>c.automatizado==='Si').length} automatizados · ${SEL.size} seleccionados`;
-        $('tb').innerHTML=fs.map(c=>{const pd=(c.pendientes||[]).length,ok=ejecutable(c);return `<tr class="${SEL.has(c.caso)?'sel':''}"><td><input type="checkbox" data-c="${esc(c.caso)}" ${SEL.has(c.caso)?'checked':''} ${ok?'':`disabled title="${P.etapa==='automatizado'?'Aún tiene pasos por programar':'Genera primero la automatización'}"`} aria-label="Seleccionar ${esc(c.caso)}"></td>
+        $('cnt').textContent=`${fs.length} casos · ${fs.filter(c=>c.automatizado==='Si').length} automatizados · ${SEL.size} seleccionados${SEL.size?` (${plural(listos().length,'listo','listos')} para ejecutar)`:''}`;
+        $('tb').innerHTML=fs.map(c=>{const pd=(c.pendientes||[]).length;return `<tr class="${SEL.has(c.caso)?'sel':''}"><td><input type="checkbox" data-c="${esc(c.caso)}" ${SEL.has(c.caso)?'checked':''} aria-label="Seleccionar ${esc(c.caso)}"></td>
  <td data-l="Caso">${esc(c.caso)}</td><td data-l="Escenario">${esc(c.escenario)}</td><td data-l="RF">${esc(c.rf)}</td><td data-l="Asignado">${esc(c.asignado||SIN)}</td>
- <td data-l="Automatizado"><span class="pill ${c.automatizado==='Si'?'si':'no'}">${esc(c.automatizado)}</span>${pd?' <span class="pill pend" title="'+esc(c.pendientes.join(', '))+'">Datos pendientes</span>':''}</td><td data-l="Estado">${pill(c.estado)}</td><td data-l="Observaciones">${(c.observaciones||c.resultado)?`<button type="button" class="vob" data-o="${esc(c.caso)}" aria-expanded="${ABIERTOS.has(c.caso)}">${ABIERTOS.has(c.caso)?'Ocultar ▲':'Ver ▼'}</button>`:'<span class="sub">—</span>'}</td></tr>${ABIERTOS.has(c.caso)?detalleCaso(c):''}`}).join('');
+ <td data-l="Automatizado"><span class="pill ${c.automatizado==='Si'?'si':'no'}">${esc(c.automatizado)}</span>${pd?' <span class="pill pend" title="'+esc(c.pendientes.join(', '))+'">Datos pendientes</span>':''}</td><td data-l="Estado">${pill(c.estado)}</td><td data-l="Observaciones">${(c.observaciones||c.resultado)?`<button type="button" class="vob" data-o="${esc(c.caso)}" aria-expanded="${ABIERTOS.has(c.caso)}">${ABIERTOS.has(c.caso)?'Ocultar ▲':'Ver ▼'}</button>`:'<span class="sub">—</span>'}</td></tr>${ABIERTOS.has(c.caso)?detalleCaso(c):''}`}).join('')||`<tr><td colspan="8" data-l="">${esc(sinCasos())}</td></tr>`;
         $('tb').querySelectorAll('.vob').forEach(b=>b.onclick=()=>{const k=b.dataset.o;ABIERTOS.has(k)?ABIERTOS.delete(k):ABIERTOS.add(k);pintarLista()});
         $('tb').querySelectorAll('.pau button').forEach(b=>b.onclick=async()=>{const ta=b.closest('.pau').querySelector('textarea');
             if(!ta.value.trim()){toast('Escribe la pauta u observación');ta.focus();return}
@@ -492,12 +501,12 @@
                 toast(b.dataset.t==='Pauta de automatización'?'Pauta registrada: Claude la aplicará al corregir el caso':'Registrada con fecha en Observaciones');
                 CASOS=await api(`/api/proyectos/${P.slug}/casos`);pintarLista()}catch(e){toast(e.message)}});
         $('tb').querySelectorAll('input').forEach(i=>i.onchange=()=>{i.checked?SEL.add(i.dataset.c):SEL.delete(i.dataset.c);pintarLista()});
-        const marcables=fs.filter(ejecutable);
-        $('all').checked=marcables.length>0&&marcables.every(c=>SEL.has(c.caso));
-        $('runSel').disabled=ejecutando||!SEL.size||P.etapa!=='automatizado';
+        $('all').checked=fs.length>0&&fs.every(c=>SEL.has(c.caso));
+        $('runSel').disabled=ejecutando||!listos().length;
+        $('runSel').title=SEL.size&&!listos().length?'Los casos seleccionados aún no están listos para ejecutar':'';
         $('runFail').disabled=ejecutando||!CASOS.some(c=>c.estado==='FAIL'&&c.automatizado==='Si')||P.etapa!=='automatizado';
     }
-    $('all').onchange=()=>{filtrados().filter(ejecutable).forEach(c=>$('all').checked?SEL.add(c.caso):SEL.delete(c.caso));pintarLista()};
+    $('all').onchange=()=>{filtrados().forEach(c=>$('all').checked?SEL.add(c.caso):SEL.delete(c.caso));pintarLista()};
     $('fAn').onchange=pintarLista;
 
     // ---------------------------------------------------------------- sugerencias de búsqueda (#fQ + #sug)
@@ -534,6 +543,7 @@
             // ⚠️ CONFIRMAR: endpoint de asignación
             await post(`/api/proyectos/${P.slug}/asignar`,{casos:[...SEL],asignado});
             toast(`Asignados ${SEL.size} caso(s) a ${asignado||SIN}`);
+            SEL.clear();   // para que la siguiente asignación no vuelva a incluir estos casos
             CASOS=await api(`/api/proyectos/${P.slug}/casos`);pintarLista();
         }catch(e){toast(e.message)}
     };
@@ -568,9 +578,10 @@
     };
 
     // ---------------------------------------------------------------- ejecución
-    function abrirModal(casos){
+    function abrirModal(casos,omitidos=0){
         const n=$('optDemo').checked?0:CASOS.filter(c=>casos.includes(c.caso)&&(c.pendientes||[]).length).length;
-        $('mdlPend').hidden=!n;$('mdlPend').textContent=n?`${plural(n,'caso seleccionado tiene','casos seleccionados tienen')} datos por completar y quedará${n===1?' BLOQUEADO':'n BLOQUEADOS'} al llegar a ese dato.`:'';
+        const om=omitidos?`Se ejecutará${casos.length===1?'':'n'} ${plural(casos.length,'caso','casos')}. Se omite${omitidos===1?'':'n'} ${plural(omitidos,'caso seleccionado','casos seleccionados')} por tener pasos por programar. `:'';
+        $('mdlPend').hidden=!n&&!om;$('mdlPend').textContent=om+(n?`${plural(n,'caso seleccionado tiene','casos seleccionados tienen')} datos por completar y quedará${n===1?' BLOQUEADO':'n BLOQUEADOS'} al llegar a ese dato.`:'');
         $('mdl').classList.add('on'); $('mOk').focus();
     }
     function cerrarModal(){ $('mdl').classList.remove('on'); }
@@ -653,7 +664,8 @@
     }
     $('runSel').onclick=()=>{
         if(!SEL.size)return toast('Selecciona al menos un caso');
-        abrirModal([...SEL]);$('mOk').onclick=()=>{cerrarModal();lanzarEjecucion([...SEL])};
+        const casos=listos();
+        abrirModal(casos,SEL.size-casos.length);$('mOk').onclick=()=>{cerrarModal();lanzarEjecucion(casos)};
     };
     $('runFail').onclick=()=>{
         const fails=CASOS.filter(c=>c.estado==='FAIL'&&c.automatizado==='Si').map(c=>c.caso);
