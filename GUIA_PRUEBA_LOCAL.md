@@ -40,7 +40,7 @@ iniciar_prueba_local.bat Percy
 |---|---|
 | Proyectos, Excel, observaciones | `qa-automation\proyectos\<proyecto>\` |
 | Evidencias (capturas, trace de fallos, reporte HTML) | `%USERPROFILE%\qa-runner\evidencias\<proyecto>\<fecha_hora>\<caso>\` |
-| Ver un trace | `playwright show-trace <archivo>.zip` (con la `.venv` activa) |
+| Ver un trace | `npx playwright show-trace <archivo>.zip` (desde la carpeta del proyecto) |
 
 ## 6. Si algo falla
 - **"Excel abierto":** cierra la testsuite en Excel y vuelve a intentar.

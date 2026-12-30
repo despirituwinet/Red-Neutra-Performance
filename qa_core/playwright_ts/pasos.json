@@ -1,0 +1,337 @@
+[
+  {
+    "patron": "que el usuario {rol} ingresa a {ruta}",
+    "funcion": "ingresar_a",
+    "origen": "Biblioteca común"
+  },
+  {
+    "patron": "ingreso al módulo \"{modulo}\"",
+    "funcion": "ingreso_modulo",
+    "origen": "Biblioteca común"
+  },
+  {
+    "patron": "presiono el botón \"{boton}\"",
+    "funcion": "presiono_boton",
+    "origen": "Biblioteca común"
+  },
+  {
+    "patron": "presiono el botón \"{boton}\" del panel",
+    "funcion": "presiono_boton_panel",
+    "origen": "Biblioteca común"
+  },
+  {
+    "patron": "selecciono la opción \"{opcion}\" en el campo \"{campo}\"",
+    "funcion": "selecciono_opcion",
+    "origen": "Biblioteca común"
+  },
+  {
+    "patron": "selecciono la opción \"{opcion}\" en el botón desplegable \"{campo}\"",
+    "funcion": "selecciono_desplegable",
+    "origen": "Biblioteca común"
+  },
+  {
+    "patron": "selecciono una opción distinta de \"{opcion}\" en el campo \"{campo}\"",
+    "funcion": "selecciono_distinta",
+    "origen": "Biblioteca común"
+  },
+  {
+    "patron": "ingreso \"{valor}\" en el campo \"{campo}\"",
+    "funcion": "ingreso_valor",
+    "origen": "Biblioteca común"
+  },
+  {
+    "patron": "despliego el campo \"{campo}\"",
+    "funcion": "despliego",
+    "origen": "Biblioteca común"
+  },
+  {
+    "patron": "completo el formulario con los datos \"{nombre}\"",
+    "funcion": "completo_formulario",
+    "origen": "Biblioteca común"
+  },
+  {
+    "patron": "filtro por \"{campo}\" con el valor \"{valor}\"",
+    "funcion": "filtro",
+    "origen": "Biblioteca común"
+  },
+  {
+    "patron": "guardo el registro",
+    "funcion": "guardo",
+    "origen": "Biblioteca común"
+  },
+  {
+    "patron": "confirmo la operación",
+    "funcion": "confirmo",
+    "origen": "Biblioteca común"
+  },
+  {
+    "patron": "cancelo la operación",
+    "funcion": "cancelo",
+    "origen": "Biblioteca común"
+  },
+  {
+    "patron": "reconsulto el registro y capturo evidencia \"{nombre}\"",
+    "funcion": "reconsulto",
+    "origen": "Biblioteca común"
+  },
+  {
+    "patron": "capturo evidencia \"{nombre}\"",
+    "funcion": "capturo_evidencia",
+    "origen": "Biblioteca común"
+  },
+  {
+    "patron": "el campo \"{campo}\" se muestra",
+    "funcion": "campo_se_muestra",
+    "origen": "Biblioteca común"
+  },
+  {
+    "patron": "el campo \"{campo}\" no se muestra",
+    "funcion": "campo_no_se_muestra",
+    "origen": "Biblioteca común"
+  },
+  {
+    "patron": "los campos \"{campos}\" no se muestran",
+    "funcion": "campos_no_se_muestran",
+    "origen": "Biblioteca común"
+  },
+  {
+    "patron": "el campo \"{campo}\" se muestra como obligatorio",
+    "funcion": "campo_obligatorio",
+    "origen": "Biblioteca común"
+  },
+  {
+    "patron": "los campos \"{campos}\" se muestran como obligatorios",
+    "funcion": "campos_obligatorios",
+    "origen": "Biblioteca común"
+  },
+  {
+    "patron": "el campo \"{campo}\" muestra únicamente las opciones \"{opciones}\"",
+    "funcion": "solo_opciones",
+    "origen": "Biblioteca común"
+  },
+  {
+    "patron": "el campo \"{campo}\" muestra únicamente las opciones del dato \"{nombre}\"",
+    "funcion": "solo_opciones_dato",
+    "origen": "Biblioteca común"
+  },
+  {
+    "patron": "el campo \"{campo}\" contiene las opciones \"{opciones}\"",
+    "funcion": "contiene_opciones",
+    "origen": "Biblioteca común"
+  },
+  {
+    "patron": "el campo \"{campo}\" no contiene las opciones \"{opciones}\"",
+    "funcion": "no_contiene_opciones",
+    "origen": "Biblioteca común"
+  },
+  {
+    "patron": "el campo \"{campo}\" muestra el valor \"{valor}\"",
+    "funcion": "muestra_valor",
+    "origen": "Biblioteca común"
+  },
+  {
+    "patron": "el campo \"{campo}\" muestra el valor \"\"",
+    "funcion": "muestra_vacio",
+    "origen": "Biblioteca común"
+  },
+  {
+    "patron": "el campo \"{campo}\" muestra el sufijo \"{sufijo}\"",
+    "funcion": "muestra_sufijo",
+    "origen": "Biblioteca común"
+  },
+  {
+    "patron": "el campo \"{campo}\" se muestra bloqueado",
+    "funcion": "campo_bloqueado",
+    "origen": "Biblioteca común"
+  },
+  {
+    "patron": "los campos \"{campos}\" se muestran bloqueados",
+    "funcion": "campos_bloqueados",
+    "origen": "Biblioteca común"
+  },
+  {
+    "patron": "los campos \"{campos}\" se muestran editables",
+    "funcion": "campos_editables",
+    "origen": "Biblioteca común"
+  },
+  {
+    "patron": "el campo \"{campo}\" se marca como pendiente de completar",
+    "funcion": "campo_pendiente",
+    "origen": "Biblioteca común"
+  },
+  {
+    "patron": "los campos \"{campos}\" se marcan como pendientes de completar",
+    "funcion": "campos_pendientes",
+    "origen": "Biblioteca común"
+  },
+  {
+    "patron": "valido que se muestra el mensaje \"{mensaje}\"",
+    "funcion": "mensaje",
+    "origen": "Biblioteca común"
+  },
+  {
+    "patron": "se muestra el formulario \"{titulo}\"",
+    "funcion": "formulario",
+    "origen": "Biblioteca común"
+  },
+  {
+    "patron": "el registro se guarda correctamente",
+    "funcion": "guardado_ok",
+    "origen": "Biblioteca común"
+  },
+  {
+    "patron": "el registro no se guarda",
+    "funcion": "no_guardado",
+    "origen": "Biblioteca común"
+  },
+  {
+    "patron": "se muestra la ventana de confirmación",
+    "funcion": "ventana_confirmacion",
+    "origen": "Biblioteca común"
+  },
+  {
+    "patron": "no se muestra la ventana de confirmación",
+    "funcion": "sin_ventana_confirmacion",
+    "origen": "Biblioteca común"
+  },
+  {
+    "patron": "se muestra una ventana emergente de aviso",
+    "funcion": "ventana_aviso",
+    "origen": "Biblioteca común"
+  },
+  {
+    "patron": "el botón \"{boton}\" del panel está deshabilitado",
+    "funcion": "boton_deshabilitado",
+    "origen": "Biblioteca común"
+  },
+  {
+    "patron": "el botón \"{boton}\" del panel está habilitado",
+    "funcion": "boton_habilitado",
+    "origen": "Biblioteca común"
+  },
+  {
+    "patron": "valido en base de datos con la consulta \"{consulta}\"",
+    "funcion": "valido_bd",
+    "origen": "Biblioteca común"
+  },
+  {
+    "patron": "la grilla muestra la misma cantidad de registros que la consulta \"{consulta}\"",
+    "funcion": "grilla_vs_bd",
+    "origen": "Biblioteca común"
+  },
+  {
+    "patron": "la grilla muestra únicamente registros con \"{columna}\" igual a \"{valor}\"",
+    "funcion": "grilla_igual",
+    "origen": "Biblioteca común"
+  },
+  {
+    "patron": "la grilla muestra únicamente registros con \"{columna}\" distinto de \"{valor}\"",
+    "funcion": "grilla_distinto",
+    "origen": "Biblioteca común"
+  },
+  {
+    "patron": "que existe un {entidad} con datos \"{nombre}\"",
+    "funcion": "existe_registro",
+    "origen": "Biblioteca común"
+  },
+  {
+    "patron": "que existe un {entidad} del dato \"{nombre}\"",
+    "funcion": "existe_registro_dato",
+    "origen": "Biblioteca común"
+  },
+  {
+    "patron": "doy doble clic en el registro del dato \"{nombre}\"",
+    "funcion": "doble_clic_dato",
+    "origen": "Biblioteca común"
+  },
+  {
+    "patron": "filtro por \"{campo}\" con el valor del dato \"{nombre}\"",
+    "funcion": "filtro_dato",
+    "origen": "Biblioteca común"
+  },
+  {
+    "patron": "abro la edición del registro",
+    "funcion": "abro_edicion",
+    "origen": "Biblioteca común"
+  },
+  {
+    "patron": "presiono \"{boton}\"",
+    "funcion": "presiono",
+    "origen": "Biblioteca común"
+  },
+  {
+    "patron": "selecciono \"{opcion}\"",
+    "funcion": "selecciono_texto",
+    "origen": "Biblioteca común"
+  },
+  {
+    "patron": "se muestra la sección de filtros",
+    "funcion": "seccion_filtros",
+    "origen": "Biblioteca común"
+  },
+  {
+    "patron": "se muestran los botones \"{botones}\" en el panel",
+    "funcion": "botones_visibles",
+    "origen": "Biblioteca común"
+  },
+  {
+    "patron": "no se muestra la ventana \"{titulo}\"",
+    "funcion": "sin_ventana",
+    "origen": "Biblioteca común"
+  },
+  {
+    "patron": "los campos \"{campos}\" muestran los valores del dato \"{nombre}\"",
+    "funcion": "campos_valores_dato",
+    "origen": "Biblioteca común"
+  },
+  {
+    "patron": "la columna \"{columna}\" de los registros muestra \"{valor}\"",
+    "funcion": "columna_todos",
+    "origen": "Biblioteca común"
+  },
+  {
+    "patron": "la columna \"{columna}\" del nuevo registro muestra \"{valor}\"",
+    "funcion": "columna_ultimo",
+    "origen": "Biblioteca común"
+  },
+  {
+    "patron": "abro la búsqueda del campo \"{campo}\"",
+    "funcion": "abro_busqueda",
+    "origen": "Biblioteca común"
+  },
+  {
+    "patron": "selecciono en la búsqueda del campo \"{campo}\" el valor \"{valor}\"",
+    "funcion": "elijo_en_busqueda",
+    "origen": "Biblioteca común"
+  },
+  {
+    "patron": "selecciono en la búsqueda del campo \"{campo}\" el valor del dato \"{nombre}\"",
+    "funcion": "elijo_en_busqueda_dato",
+    "origen": "Biblioteca común"
+  },
+  {
+    "patron": "la ventana emergente muestra únicamente las opciones \"{opciones}\"",
+    "funcion": "ventana_solo_opciones",
+    "origen": "Biblioteca común"
+  },
+  {
+    "patron": "la ventana emergente no contiene las opciones \"{opciones}\"",
+    "funcion": "ventana_sin_opciones",
+    "origen": "Biblioteca común"
+  },
+  {
+    "patron": "la ventana emergente muestra las columnas \"{columnas}\"",
+    "funcion": "ventana_columnas",
+    "origen": "Biblioteca común"
+  },
+  {
+    "patron": "la ventana emergente muestra los mismos registros que la consulta \"{consulta}\"",
+    "funcion": "ventana_vs_bd",
+    "origen": "Biblioteca común"
+  },
+  {
+    "patron": "la ventana emergente no muestra registros con \"{estados}\"",
+    "funcion": "ventana_sin_estados",
+    "origen": "Biblioteca común"
+  }
+]

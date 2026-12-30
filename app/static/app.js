@@ -119,7 +119,7 @@
         await abrir('');
         ['fi','impFi','jsonFi','revFi','anxFi','nvFi','nvAnxFi'].forEach(id=>$(id).value='');
         $('c1err').textContent='';$('fname').textContent='';$('fsize').textContent='';
-        $('optDemo').checked=false;$('optVideo').checked=false;
+        $('optDemo').checked=false;$('optVideo').checked=true;$('optVisible').checked=true;
         $('c1').scrollIntoView({behavior:'smooth',block:'start'});$('pNom').focus({preventScroll:true});
         toast(seguia?'Listo para un proyecto nuevo. La ejecución anterior sigue: vuelve a elegir su proyecto para controlarla':'Listo para un proyecto nuevo');
     };
@@ -131,9 +131,10 @@
         clearInterval(expoll);ultimoTrabajo=null;ejecutando=false;$('exec').hidden=true;
         ['c2','c3','c4','c5'].forEach(c=>$(c).classList.add('off'));
         P=null;CASOS=[];SEL.clear();vaciarSecciones();
+        $('fRf').value='*';
         actualizarDescargaTestsuite();
         if(!slug){$('c1').classList.remove('off');$('pNom').value='';archivo=null;ADIC=[];pintarAdicionales();$('fbox').hidden=true;$('go').disabled=true;$('log').innerHTML='';$('pbar').style.width='0';$('pct').textContent='0%';$('stTxt').textContent='Esperando archivo';$('manual').hidden=true;ICONOS.forEach((_,i)=>$('st'+i).className='st');$('exec').hidden=true;
-            $('fAn').value='*';['fRf','fQ','fAu','fEs'].forEach(id=>$(id).value='');filtros();return}
+            $('fAn').value='*';['fQ','fAu','fEs'].forEach(id=>$(id).value='');filtros();return}
         const proyecto=await api(`/api/proyectos/${slug}`);
         if($('proy').value!==slug)return;
         P=proyecto;
@@ -392,11 +393,17 @@
         const slug=P.slug,a=await api(`/api/proyectos/${slug}/automatizacion`);
         if(P?.slug!==slug)return;
         $('gen').textContent=P.etapa==='automatizado'?'Regenerar automatización':'Generar automatización';
-        if(!a.casos){$('autres').hidden=true;$('genTxt').textContent='Crea un .feature por RF, los datos (.yaml), las consultas (.sql) y la hoja "Pasos automatización".';}
+        if(!a.preparada){
+            $('autres').hidden=true;
+            $('genTxt').textContent=a.casos
+                ?'Se preparará en TypeScript al ejecutar o al pulsar Regenerar automatización.'
+                :'Genera specs por RF con TypeScript y POM.';
+        }
         else{
-            $('genTxt').textContent='';$('autres').hidden=false;
+            $('genTxt').textContent='Generado con TypeScript en casos/playwright · specs, pages y fixtures';
+            $('autres').hidden=false;
             $('autres').innerHTML=`<div class="kpi"><div><b>${a.automatizados}/${a.casos}</b>casos automatizados (K = Si)</div><div><b>${a.pasos_existentes}/${a.pasos_total}</b>frases programadas</div><div><b id="kPend">${a.datos_pendientes.length+a.consultas_pendientes.length}</b>datos/consultas por completar</div></div>
-  ${a.pasos_por_programar.length?`<details><summary>${a.pasos_por_programar.length} frases por programar (biblioteca o pasos.py del proyecto)</summary><ul>${a.pasos_por_programar.map(p=>`<li><code>${esc(p)}</code></li>`).join('')}</ul></details>`:''}
+  ${a.pasos_por_programar.length?`<details><summary>${a.pasos_por_programar.length} frases por programar en el motor activo</summary><ul>${a.pasos_por_programar.map(p=>`<li><code>${esc(p)}</code></li>`).join('')}</ul></details>`:''}
 `;
         }
         await editorDatos();
@@ -448,17 +455,24 @@
     $('dedSolo').onchange=pintarEditor;
 
     $('gen').onclick=async()=>{
+        const slug=P.slug,base='/api/proyectos/'+encodeURIComponent(slug);
         $('gen').disabled=true;$('genTxt').textContent='Generando…';
-        try{await post(`/api/proyectos/${P.slug}/automatizar`,{});P=await api(`/api/proyectos/${P.slug}`);CASOS=await api(`/api/proyectos/${P.slug}/casos`);await estadoAutomatizacion();toast('Automatización generada')}
-        catch(e){toast(e.message);$('genTxt').textContent=''}
-        $('gen').disabled=false;
+        try{
+            await post(base+'/automatizar',{});
+            const [proyecto,casos]=await Promise.all([api(base),api(base+'/casos')]);
+            if(P?.slug!==slug)return;
+            P=proyecto;CASOS=casos;await estadoAutomatizacion();toast('Automatización generada');
+        }catch(e){if(P?.slug===slug){toast(e.message);$('genTxt').textContent=''}}
+        finally{$('gen').disabled=false}
     };
 
     // filtros
     const pill=e=>`<span class="pill ${e==='Passed'?'okp':e==='Failed'?'fail':e==='Desestimado'?'no':'pend'}">${esc(e)}</span>`;
     function filtros(){
-        const rfs=[...new Set(CASOS.map(c=>c.rf))].sort();const fr=$('fRf'),v=fr.value;
-        fr.innerHTML='<option value="">Seleccione</option><option value="*">Todos los RF</option>'+rfs.map(r=>`<option>${esc(r)}</option>`).join('');fr.value=v;
+        const rfs=[...new Set(CASOS.map(c=>c.rf).filter(Boolean))].sort();
+        const fr=$('fRf'),v=fr.value;
+        fr.replaceChildren(new Option('Todos los RF','*'),...rfs.map(r=>new Option(r,r)));
+        fr.value=rfs.includes(v)?v:'*';
         const ests=[...new Set([...ESTADOS,...CASOS.map(c=>c.estado)])],fe=$('fEs'),ve=fe.value;
         fe.innerHTML='<option value="">Todos</option>'+ests.map(e=>`<option>${esc(e)}</option>`).join('');fe.value=ve;
         pintarLista();
@@ -466,7 +480,7 @@
     function filtrados(){
         const an=$('fAn').value,rf=$('fRf').value,q=$('fQ').value.trim().toLowerCase(),au=$('fAu').value,es=$('fEs').value;
         const okAu=c=>!au||(au==='pend'?(c.pendientes||[]).length>0:c.automatizado===au);
-        return CASOS.filter(c=>(an==='*'||(an===''?!c.asignado:c.asignado===an))&&(!rf||rf==='*'||c.rf===rf)&&(!q||(c.caso+' '+c.escenario).toLowerCase().includes(q))&&okAu(c)&&(!es||c.estado===es));
+        return CASOS.filter(c=>(an==='*'||(an===''?!c.asignado:c.asignado===an))&&(rf==='*'||c.rf===rf)&&(!q||(c.caso+' '+c.escenario).toLowerCase().includes(q))&&okAu(c)&&(!es||c.estado===es));
     }
     const ABIERTOS=new Set();
     const detalleCaso=c=>`<tr class="det"><td></td><td colspan="7" data-l=""><div class="dg">
@@ -490,8 +504,7 @@
         return 'Ningún caso cumple con los filtros elegidos.';
     }
     function pintarLista(){
-        const activo=$('fAn').value!=='*'||$('fRf').value||$('fQ').value.trim()||$('fAu').value||$('fEs').value;
-        $('hint').hidden=!!activo;$('lst').hidden=!activo;
+        $('lst').hidden=!P;
         const fs=filtrados();
         $('cnt').textContent=`${fs.length} casos · ${fs.filter(c=>c.automatizado==='Si').length} automatizados · ${SEL.size} seleccionados${SEL.size?` (${plural(listos().length,'listo','listos')} para ejecutar)`:''}`;
         $('tb').innerHTML=fs.map(c=>{const pd=(c.pendientes||[]).length;return `<tr class="${SEL.has(c.caso)?'sel':''}"><td><input type="checkbox" data-c="${esc(c.caso)}" ${SEL.has(c.caso)?'checked':''} aria-label="Seleccionar ${esc(c.caso)}"></td>
@@ -536,7 +549,7 @@
     });
     document.addEventListener('click',e=>{if(!e.target.closest('.srch')){$('sug').hidden=true;$('fQ').setAttribute('aria-expanded','false')}});
     ['fRf','fAu','fEs'].forEach(id=>$(id).addEventListener('change',pintarLista));
-    $('clr').onclick=()=>{$('fAn').value='*';$('fRf').value='';$('fQ').value='';$('fAu').value='';$('fEs').value='';$('sug').hidden=true;pintarLista()};
+    $('clr').onclick=()=>{$('fAn').value='*';$('fRf').value='*';$('fQ').value='';$('fAu').value='';$('fEs').value='';$('sug').hidden=true;pintarLista()};
 
     // ---------------------------------------------------------------- asignación
     $('asgBtn').onclick=async()=>{
@@ -561,6 +574,7 @@
             return;
         }
         const c=leerCreds();
+        $('creds').open=!(c.url&&c.user&&c.pass);
         Object.entries({cUrl:'url',cUser:'user',cPass:'pass',cDbHost:'dbHost',cDbPort:'dbPort',cDbUser:'dbUser',cDbPass:'dbPass'})
             .forEach(([id,k])=>$(id).value=c[k]||(k==='dbPort'?'3306':''));
     }
@@ -573,7 +587,8 @@
         const c=credsActuales();
         if(!c.url||!c.user||!c.pass)return toast('URL, usuario y contraseña son obligatorios');
         if(!/^https?:\/\/\S+$/i.test(c.url))return toast('La URL debe empezar con http:// o https://');
-        localStorage.setItem(CK,JSON.stringify(c));toast('Credenciales guardadas en este navegador');pintarCreds();
+        localStorage.setItem(CK,JSON.stringify(c));pintarCreds();$('credResumen').focus();
+        toast('Credenciales guardadas en este navegador');
     };
     $('clearCreds').onclick=()=>{
         if(!confirm('¿Borrar las credenciales guardadas en este navegador?'))return;
@@ -582,6 +597,7 @@
 
     // ---------------------------------------------------------------- ejecución
     function abrirModal(casos,omitidos=0){
+        $('mdlRunner').hidden=CFG.ejecucion_en_este_equipo||(CFG.servidor_ejecuta&&!$('optVisible').checked);
         const n=$('optDemo').checked?0:CASOS.filter(c=>casos.includes(c.caso)&&(c.pendientes||[]).length).length;
         const om=omitidos?`Se ejecutará${casos.length===1?'':'n'} ${plural(casos.length,'caso','casos')}. Se omite${omitidos===1?'':'n'} ${plural(omitidos,'caso seleccionado','casos seleccionados')} por no estar listos (pasos por programar, Blocked o Desestimado). `:'';
         $('mdlPend').hidden=!n&&!om;$('mdlPend').textContent=om+(n?`${plural(n,'caso seleccionado tiene','casos seleccionados tienen')} datos por completar: la ejecución se detendrá en ese dato, el estado no cambiará y el motivo quedará en Observaciones.`:'');
@@ -592,10 +608,11 @@
 
     async function lanzarEjecucion(casos){
         if(!casos.length)return toast('No hay casos para ejecutar');
-        const body={casos,demo:$('optDemo').checked,video:$('optVideo').checked,analista:yo()};
+        const slug=P.slug,base='/api/proyectos/'+encodeURIComponent(slug);
+        const body={casos,demo:$('optDemo').checked,video:$('optVideo').checked,visible:$('optVisible').checked,analista:yo()};
         if(!CFG.credenciales_solo_runner&&!body.demo){
             const c=leerCreds();
-            if(!c.url){$('creds').scrollIntoView({block:'center'});$('cUrl').focus();return toast('Guarda primero las credenciales de la aplicación')}
+            if(!c.url){$('creds').open=true;$('creds').scrollIntoView({block:'center'});$('cUrl').focus();return toast('Guarda primero las credenciales de la aplicación')}
             // Nombres que usan el servidor y el runner. Los vacíos no se envían.
             body.credenciales=Object.fromEntries(Object.entries({BASE_URL:c.url,APP_USER:c.user,APP_PASSWORD:c.pass,
                 DB_HOST:c.dbHost,DB_PORT:c.dbPort,DB_USER:c.dbUser,DB_PASSWORD:c.dbPass}).filter(([,v])=>v));
@@ -603,17 +620,26 @@
         $('exec').hidden=false;$('exTit').textContent='Ejecutando casos…';$('exEst').textContent='';$('exRes').innerHTML='';$('exLog').innerHTML='';$('exLinks').innerHTML='';
         $('exBar').style.width='0';$('exCtl').hidden=true;ejecutando=true;pintarLista();
         try{
-            // ⚠️ CONFIRMAR: endpoint de ejecución
-            ultimoTrabajo=await post(`/api/proyectos/${P.slug}/ejecutar`,body);
-            seguirEjecucion();
-        }catch(e){ejecutando=false;pintarLista();toast(e.message);$('exTit').textContent='Error';}
+            const trabajo=await post(base+'/ejecutar',body);
+            if(P?.slug!==slug)return;
+            ultimoTrabajo=trabajo;seguirEjecucion();
+        }catch(e){
+            if(P?.slug!==slug)return;
+            ejecutando=false;pintarLista();toast(e.message);$('exTit').textContent='Error';
+            try{
+                const [proyecto,casosActuales]=await Promise.all([api(base),api(base+'/casos')]);
+                if(P?.slug!==slug)return;
+                P=proyecto;CASOS=casosActuales;await estadoAutomatizacion();
+            }catch{}
+        }
     }
     const FIN={terminado:'Ejecución terminada',detenido:'Ejecución detenida',error:'Ejecución con error',interrumpido:'Ejecución interrumpida'};
     function textoEstado(t){
         if(FIN[t.estado])return FIN[t.estado];
         if(t.orden==='detener')return 'Deteniendo…';
         if(t.orden==='pausar')return t.en_pausa||t.estado==='en_cola'?'En pausa':'Pausando: termina el caso en curso…';
-        return t.estado==='en_cola'?'En espera del runner…':'Ejecutando…';
+        if(t.estado==='en_cola')return t.modo==='servidor'?'Iniciando Playwright Test…':'En espera del runner con Playwright Test…';
+        return 'Ejecutando…';
     }
     function pintarControles(t){
         $('exCtl').hidden=!!FIN[t.estado];
@@ -630,16 +656,19 @@
     }
     $('exPausa').onclick=()=>controlar($('exPausa').dataset.accion);
     $('exStop').onclick=()=>controlar('detener');
-    // Al recargar o volver al proyecto, recupera la ejecución que sigue activa.
+    // Recupera la ejecución activa o la última que tiene un reporte.
     async function retomarEjecucion(slug){
         try{
             const ts=await api(`/api/ejecuciones?slug=${encodeURIComponent(slug)}`);
-            const t=ts.filter(x=>x.analista===yo()&&['en_cola','tomado','corriendo'].includes(x.estado)).pop();
+            const propios=ts.filter(x=>x.analista===yo()).reverse();
+            const activa=propios.find(x=>['en_cola','tomado','corriendo'].includes(x.estado));
+            const t=activa||propios.find(x=>x.resumen?.reporte_nativo||x.reporte);
             if(!t||P?.slug!==slug)return;
-            ultimoTrabajo=t;ejecutando=true;$('exLinks').innerHTML='';$('exec').hidden=false;pintarLista();seguirEjecucion();
+            ultimoTrabajo=t;ejecutando=true;$('exLinks').innerHTML='';$('exec').hidden=false;pintarLista();
+            seguirEjecucion(!!activa);
         }catch(e){toast(e.message)}
     }
-    function seguirEjecucion(){
+    function seguirEjecucion(notificar=true){
         clearInterval(expoll);
         const id=ultimoTrabajo.id;
         const paso=async()=>{
@@ -657,9 +686,19 @@
                 if(FIN[t.estado]){
                     clearInterval(expoll);ejecutando=false;
                     $('exLinks').innerHTML=`<button id="exDlDef">Defectos (.md)</button>`;
+                    if(t.resumen?.reporte_nativo||t.reporte){
+                        const informe=document.createElement('a');
+                        const base='/api/proyectos/'+encodeURIComponent(t.slug);
+                        informe.textContent=t.resumen?.reporte_nativo?'Ver reporte de Playwright':'Ver reporte';
+                        informe.href=t.resumen?.reporte_nativo
+                            ?base+'/reporte-playwright/'+encodeURIComponent(t.id)+'/index.html'
+                            :base+'/archivo?'+new URLSearchParams({ruta:t.reporte});
+                        informe.target='_blank';informe.rel='noopener';
+                        $('exLinks').prepend(informe);
+                    }
                     const b=$('exDlDef');if(b)b.onclick=()=>location.href=`/api/proyectos/${P.slug}/descargar/defectos`;
                     CASOS=await api(`/api/proyectos/${P.slug}/casos`);pintarLista();
-                    toast(FIN[t.estado]);
+                    if(notificar)toast(FIN[t.estado]);
                 }
             }catch(e){if(ultimoTrabajo?.id!==id)return;clearInterval(expoll);ejecutando=false;if(P)pintarLista();toast('Se perdió el seguimiento: '+e.message)}
         };

@@ -15,7 +15,8 @@ import time
 import uuid
 import zipfile
 from datetime import datetime
-from pathlib import Path
+from pathlib import Path, PurePosixPath
+from typing import BinaryIO
 
 from app import storage, testsuite
 from app.estado import Proyecto, WORKSPACE, analista_actual, hoy, lock
@@ -47,20 +48,25 @@ def cargar():
     if ARCHIVO.exists():
         TRABAJOS.update(json.loads(ARCHIVO.read_text(encoding="utf-8")))
         for t in TRABAJOS.values():   # trabajos que quedaron a medias al reiniciar
-            if t["estado"] in ("corriendo", "tomado"):
+            if t["estado"] in ("corriendo", "tomado") or (
+                t["estado"] == "en_cola" and t.get("motor_automatizacion") != "playwright-ts"
+            ):
                 t["estado"] = "interrumpido"
+                t.get("log", []).append("Vuelve a solicitar la ejecución con el runner de Playwright Test.")
 
 
 def crear(p: Proyecto, casos: list[str], analista: str, video: bool, demo: bool,
-          credenciales: dict | None) -> dict:
-    modo = "servidor" if SERVIDOR_EJECUTA and (credenciales is not None or demo) else "runner"
+          credenciales: dict | None, *, visible: bool = False, equipo_local: bool = False) -> dict:
+    servidor = equipo_local or (SERVIDOR_EJECUTA and not visible)
+    modo = "servidor" if servidor and (credenciales is not None or demo) else "runner"
     t = {"id": uuid.uuid4().hex[:10], "slug": p.slug, "proyecto": p.data["nombre"], "casos": casos,
-         "analista": analista, "video": video, "demo": demo, "modo": modo, "estado": "en_cola",
+         "analista": analista, "video": video, "demo": demo, "visible": visible, "modo": modo, "estado": "en_cola",
          "creado": datetime.now().isoformat(timespec="seconds"), "tomado_por": "", "resultados": {},
          "resumen": {}, "log": [], "fecha_dir": datetime.now().strftime("%Y-%m-%d_%H%M"), "reporte": "",
          # credenciales viajan en el trabajo para que el runner las reciba al tomarlo.
          # _persistir() las excluye del disco; viven solo en memoria mientras el trabajo está en cola.
-         "credenciales": credenciales}
+         "credenciales": credenciales,
+         "motor_automatizacion": "playwright-ts"}
     with _tlock:
         TRABAJOS[t["id"]] = t
         _persistir()
@@ -70,9 +76,12 @@ def crear(p: Proyecto, casos: list[str], analista: str, video: bool, demo: bool,
     return t
 
 
-def siguiente_para(analista: str, runner: str) -> dict | None:
+def siguiente_para(analista: str, runner: str, *, playwright_ts: bool = False) -> dict | None:
+    if not playwright_ts:
+        return None
     with _tlock:
         pend = [t for t in TRABAJOS.values() if t["estado"] == "en_cola" and t["modo"] == "runner"
+                and t.get("motor_automatizacion") == "playwright-ts"
                 and analista_actual(t["analista"]) == analista_actual(analista) and t.get("orden") != "pausar"]
         if not pend:
             return None
@@ -118,6 +127,11 @@ def ordenar(tid: str, accion: str) -> dict:
 
 def en_curso(slug: str) -> bool:
     return any(t["slug"] == slug and t["estado"] in ("tomado", "corriendo") for t in TRABAJOS.values())
+
+
+def automatizacion_en_uso(slug: str) -> bool:
+    with _tlock:
+        return any(t["slug"] == slug and t["estado"] in ACTIVOS for t in TRABAJOS.values())
 
 
 def olvidar(slug: str):
@@ -174,6 +188,15 @@ def aplicar_resultado(tid: str, r: dict):
                 cambios.pop("Estado", None)
             testsuite.modificar(p.testsuite, {r["caso"]: cambios}, respaldo=False)
             storage.sincronizar_archivo(p.testsuite)
+            if "Estado" in cambios and re.fullmatch(r"CP\d+-\d+", r["caso"], re.I) and r["caso"] in t["casos"]:
+                try:
+                    from qa_core import documentacion
+                    if r["estado"] == "PASS":
+                        documentacion.generar_caso(p.dir, r["caso"], "PASS", r.get("pasos", []))
+                    elif r["estado"] == "FAIL":
+                        documentacion.eliminar_caso(p.dir, r["caso"])
+                except Exception as exc:
+                    log(tid, f"No se pudo actualizar la ficha Word de {r['caso']}: {exc}")
         except testsuite.ExcelAbierto as e:
             log(tid, f"AVISO: {e} (resultado de {r['caso']})")
 
@@ -188,26 +211,36 @@ def carpeta_caso(proyecto_dir: Path, caso: str, fecha_dir: str) -> Path:
     return proyecto_dir / "Evidencias" / caso
 
 
-def guardar_evidencias(tid: str, zip_bytes: bytes):
-    """El zip del runner trae <caso>/<archivos> y, en la raíz, reporte_*.html y resultados_*.jsonl de la corrida."""
+def guardar_evidencias(tid: str, archivo: BinaryIO):
+    """Guarda en el disco de la app las evidencias de los casos seleccionados."""
     t = TRABAJOS[tid]
     p = Proyecto(t["slug"])
-    reportes_dir = p.dir / "Evidencias" / "_reportes" / t["fecha_dir"]
-    with zipfile.ZipFile(io.BytesIO(zip_bytes)) as z:
-        for n in z.namelist():
-            seguro = Path(n)
-            if n.endswith("/") or seguro.is_absolute() or ".." in seguro.parts:
+    raiz = (p.dir / "Evidencias").resolve()
+    reportes_dir = raiz / "_reportes" / t["fecha_dir"]
+    casos = set(t["casos"])
+    reportes = []
+    with zipfile.ZipFile(archivo) as z:
+        for item in z.infolist():
+            ruta = PurePosixPath(item.filename)
+            if item.is_dir() or ruta.is_absolute() or any(
+                parte == ".." or "\\" in parte or ":" in parte for parte in ruta.parts
+            ):
                 continue
-            if len(seguro.parts) == 1:
-                destino = reportes_dir / seguro
+            if len(ruta.parts) == 1 and re.fullmatch(r"(?:reporte_[\w-]+\.html|resultados_[\w-]+\.jsonl)", ruta.name):
+                destino = reportes_dir / ruta.name
+            elif len(ruta.parts) >= 2 and ruta.parts[0] in casos:
+                destino = raiz.joinpath(*ruta.parts)
             else:
-                destino = carpeta_caso(p.dir, seguro.parts[0], t["fecha_dir"]).joinpath(*seguro.parts[1:])
+                continue
+            if not destino.resolve().is_relative_to(raiz):
+                continue
             destino.parent.mkdir(parents=True, exist_ok=True)
-            destino.write_bytes(z.read(n))
-    reportes = sorted(reportes_dir.glob("reporte_*.html"))
+            with z.open(item) as origen, destino.open("wb") as salida:
+                shutil.copyfileobj(origen, salida)
+            if destino.parent == reportes_dir and destino.suffix == ".html":
+                reportes.append(destino.relative_to(p.dir.resolve()).as_posix())
     if reportes:
-        t["reporte"] = reportes[-1].relative_to(p.dir).as_posix()
-    storage.subir(p.dir / "Evidencias")
+        t["reporte"] = sorted(reportes)[-1]
 
 
 def finalizar(tid: str, resumen: dict):
@@ -215,7 +248,8 @@ def finalizar(tid: str, resumen: dict):
     for k in ("evidencias_local", "reporte_local"):
         if resumen.get(k):
             t[k] = str(resumen.pop(k))[:300]
-    t.update(estado="detenido" if resumen.get("detenido") else "terminado", en_pausa=False, resumen=resumen, fin=datetime.now().isoformat(timespec="seconds"))
+    estado_final = "detenido" if resumen.get("detenido") else "error" if resumen.get("error") else "terminado"
+    t.update(estado=estado_final, en_pausa=False, resumen=resumen, fin=datetime.now().isoformat(timespec="seconds"))
     _CRED_RAM.pop(tid, None)
     t.pop("credenciales", None)  # ya no se necesitan
     p = Proyecto(t["slug"])
@@ -259,11 +293,11 @@ def _defectos(p: Proyecto, t: dict):
 def paquete(p: Proyecto) -> bytes:
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
-        for sub in ("casos", "tests"):
+        for sub in ("casos/playwright", "casos/datos", "casos/sql"):
             for f in (p.dir / sub).rglob("*"):
                 if f.is_file() and "__pycache__" not in f.parts:
                     z.write(f, f.relative_to(p.dir))
-        for extra in ("pasos.py", "pages.py"):
+        for extra in ("mapa_pagina.json", "casos/conocimiento.json"):
             if (p.dir / extra).exists():
                 z.write(p.dir / extra, extra)
         # Incluir qa_core para que el runner no dependa de tenerlo instalado
@@ -282,7 +316,10 @@ def _ejecutar_en_servidor(tid: str):
     cred = _CRED_RAM.get(tid, {})
     t["estado"] = "corriendo"
     evid = p.dir / "Evidencias" if not t["demo"] else p.dir / "Evidencias" / "_demo"
-    env = {"VIDEO_MODE": "on" if t["video"] else "off", "TRACE_MODE": "retain-on-failure"}
+    env = {"VIDEO_MODE": "on" if t["video"] else "off", "TRACE_MODE": "retain-on-failure",
+           "QA_ID_EJECUCION": tid}
+    if t.get("visible"):
+        env.update(HEADLESS="0", BROWSER_CHANNEL="", QA_SLOW_MO="110")
     if not t["demo"]:
         env.update(cred)
     else:

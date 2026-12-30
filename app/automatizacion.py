@@ -1,41 +1,27 @@
-"""Paso 'Automatizar': .feature por RF, datos .yaml, consultas .sql, inventario de pasos y columna K."""
+"""Genera specs por RF, datos, consultas y la hoja de pasos de automatización."""
 from __future__ import annotations
 
-import importlib.util
 import json
 import re
-import sys
 from collections import defaultdict
-from pathlib import Path
 
 import parse as parselib
 import yaml
 
-from app import storage, testsuite
-from app.estado import RAIZ, Proyecto
+from app import automatizacion_ts, storage, testsuite
+from app.estado import Proyecto
 
 DATO_RX = re.compile(r'datos? "([^"]+)"')
 CONSULTA_RX = re.compile(r'consulta "([^"]+)"')
 
 
-def catalogo(proyecto: Proyecto | None = None) -> list[dict]:
-    """Frases programadas: biblioteca común + pasos.py del proyecto (si existe)."""
-    if str(RAIZ) not in sys.path:
-        sys.path.insert(0, str(RAIZ))
-    from qa_core import pasos_comunes
-    vistos = {c["patron"] for c in pasos_comunes.CATALOGO}
-    cat = [dict(c, origen="Biblioteca común") for c in pasos_comunes.CATALOGO]
-    if proyecto:
-        f = proyecto.dir / "pasos.py"
-        if f.exists():
-            antes = len(pasos_comunes.CATALOGO)
-            spec = importlib.util.spec_from_file_location(f"pasos_{proyecto.slug.replace('-', '_')}", f)
-            mod = importlib.util.module_from_spec(spec)
-            spec.loader.exec_module(mod)
-            nuevos = pasos_comunes.CATALOGO[antes:]
-            del pasos_comunes.CATALOGO[antes:]   # no contaminar la biblioteca común
-            cat += [dict(c, origen="Proyecto") for c in nuevos if c["patron"] not in vistos]
-    return cat
+def catalogo() -> list[dict]:
+    return json.loads((automatizacion_ts.PLANTILLAS / "pasos.json").read_text(encoding="utf-8"))
+
+
+def preparada(p: Proyecto) -> bool:
+    return ((p.data.get("automatizacion") or {}).get("motor") == automatizacion_ts.MOTOR
+            and (p.dir / "casos" / "playwright" / "playwright.config.ts").is_file())
 
 
 def plantilla(texto: str) -> str:
@@ -43,69 +29,66 @@ def plantilla(texto: str) -> str:
     return re.sub(r"\b\d+\b", "{n}", t)
 
 
-def _coincide(texto: str, compilados) -> str | None:
-    for patron, comp in compilados:
-        if comp.parse(texto) is not None:
-            return patron
-    return None
+def _coincide(texto: str, compilados):
+    for paso, comp in compilados:
+        resultado = comp.parse(texto)
+        if resultado is not None:
+            return paso, resultado.named
+    return None, {}
+
+
+def actualizar_plantillas(p: Proyecto) -> None:
+    automatizacion_ts.actualizar_plantillas(p)
 
 
 def generar(p: Proyecto, log=print) -> dict:
     ruta = p.testsuite
     casos = testsuite.leer_casos(ruta)
     definiciones = _definiciones(p)
-    cat = catalogo(p)
-    compilados = [(c["patron"], parselib.compile(c["patron"])) for c in cat]
-
-    # ---------------- features por RF
-    fdir = p.dir / "casos" / "features"
-    fdir.mkdir(parents=True, exist_ok=True)
-    for viejo in fdir.glob("*.feature"):
-        viejo.unlink()
+    compilados = [(c, parselib.compile(c["patron"])) for c in catalogo()]
     por_rf = defaultdict(list)
     for c in casos:
         por_rf[c["rf"] or "SIN-RF"].append(c)
+    specs = defaultdict(list)
     titulos = _titulos_rf(p)
     usados_datos, usados_sql = set(), set()
     uso = {"datos": {}, "consultas": {}}
     inventario: dict[str, dict] = {}
     automatizado: dict[str, str] = {}
     for rf, cs in sorted(por_rf.items()):
-        lineas = ["# language: es", f"# Generado desde {ruta.name}. No editar a mano: se regenera al automatizar.",
-                  f"Característica: {rf} · {titulos.get(rf, '')}".rstrip(" ·"), ""]
         for c in cs:
-            pasos, esperado = testsuite.separar_gherkin(c["gherkin"])
-            tag = c["caso"].replace("-", "_")
-            lineas.append(f"  @{tag} @{rf.replace('-', '_')}")
-            lineas.append(f"  Escenario: {c['escenario']}")
-            if esperado:
-                lineas += [f"    # Resultado esperado: {l}" for l in esperado.splitlines() if l.strip()]
-            todos_ok = bool(pasos)
+            pasos, _ = testsuite.separar_gherkin(c["gherkin"])
+            pasos_ts, pendientes_ts = [], []
             for palabra, texto in pasos:
-                lineas.append(f"    {palabra} {texto}")
-                for n in DATO_RX.findall(texto):
+                for n in _nombres(DATO_RX, texto):
                     usados_datos.add(n)
                     uso["datos"].setdefault(n, set()).add(c["caso"])
-                for n in CONSULTA_RX.findall(texto):
+                for n in _nombres(CONSULTA_RX, texto):
                     usados_sql.add(n)
                     uso["consultas"].setdefault(n, set()).add(c["caso"])
-                patron = _coincide(texto, compilados)
+                paso, argumentos = _coincide(texto, compilados)
+                patron = paso["patron"] if paso else None
+                if paso:
+                    pasos_ts.append({"texto": f"{palabra} {texto}", "accion": paso["funcion"],
+                                     "parametros": argumentos})
+                else:
+                    pendientes_ts.append(f"{palabra} {texto}")
                 clave = patron or plantilla(texto)
                 inv = inventario.setdefault(clave, {"tipo": palabra, "ejemplo": texto, "casos": [],
                                                     "existe": bool(patron)})
                 if c["caso"] not in inv["casos"]:
                     inv["casos"].append(c["caso"])
-                todos_ok &= bool(patron)
-            automatizado[c["caso"]] = "Si" if todos_ok else "No"
-            lineas.append("")
-        (fdir / f"{rf}.feature").write_text("\n".join(lineas), encoding="utf-8")
+            if not pasos:
+                pendientes_ts.append("Sin pasos Gherkin")
+            specs[rf].append({"id": c["caso"], "titulo": f"{c['caso']} · {c['escenario']}",
+                              "pasos": pasos_ts, "pendientes": pendientes_ts})
+            automatizado[c["caso"]] = "No" if pendientes_ts else "Si"
 
     # ---------------- datos y consultas (no se sobreescriben los que ya existen)
     pend_datos = _escribir_datos(p, usados_datos, definiciones["datos"])
     pend_sql = _escribir_sql(p, usados_sql, definiciones["consultas"])
 
-    # ---------------- tests/ (puente pytest-bdd)
-    _escribir_tests(p, [c["caso"] for c in casos], list(por_rf))
+    automatizacion_ts.generar(p, specs, titulos)
 
     # ---------------- hoja Pasos automatización + columna K
     filas = []
@@ -115,24 +98,28 @@ def generar(p: Proyecto, log=print) -> dict:
                       "Existente (reutilizado)" if inv["existe"] else "Nuevo: por programar",
                       ", ".join(inv["casos"]), len(inv["casos"])])
     testsuite.escribir_pasos(ruta, filas, automatizado)
-    res = {"casos": len(casos), "automatizados": sum(v == "Si" for v in automatizado.values()),
+    res = {"motor": automatizacion_ts.MOTOR, "casos": len(casos), "automatizados": sum(v == "Si" for v in automatizado.values()),
            "pasos_total": len(inventario), "pasos_existentes": sum(i["existe"] for i in inventario.values()),
            "pasos_por_programar": [f for f, i in inventario.items() if not i["existe"]],
            "uso": {k: {n: sorted(cs) for n, cs in v.items()} for k, v in uso.items()},
-           "datos_pendientes": pend_datos, "consultas_pendientes": pend_sql, "features": sorted(por_rf)}
+           "datos_pendientes": pend_datos, "consultas_pendientes": pend_sql, "rfs": sorted(por_rf)}
     log(f"Automatización: {res['automatizados']}/{res['casos']} casos con todos sus pasos programados; "
         f"{res['pasos_existentes']}/{res['pasos_total']} frases existen en la biblioteca.")
     return res
 
 
 def aplicar(p: Proyecto, log=print) -> dict:
-    """Genera la automatización y deja el proyecto listo para ejecutar. Se llama con el lock del proyecto tomado."""
+    """Genera Playwright Test con el lock del proyecto tomado."""
     res = generar(p, log)
     storage.subir(p.dir / "casos")
     storage.sincronizar_archivo(p.testsuite)
     p.data.update(etapa="automatizado", automatizacion=res)
     p.guardar()
     return res
+
+
+def _nombres(patron, texto: str):
+    return [n for n in patron.findall(texto) if re.fullmatch(r"[\w.-]{1,80}", n) and n not in (".", "..")]
 
 
 def _definiciones(p: Proyecto) -> dict:
@@ -186,44 +173,3 @@ def _escribir_sql(p: Proyecto, usados: set, defs: dict) -> list[str]:
         if "POR_DEFINIR" in f.read_text(encoding="utf-8"):
             pendientes.append(f.name)
     return pendientes
-
-
-def _escribir_tests(p: Proyecto, casos: list[str], rfs: list[str]):
-    t = p.dir / "tests"
-    t.mkdir(exist_ok=True)
-    (t / "test_casos.py").write_text(
-        '"""Generado por la app: enlaza los .feature de casos/features con pytest-bdd."""\n'
-        "from pathlib import Path\n\nfrom pytest_bdd import scenarios\n\n"
-        "try:  # page object propio del proyecto (opcional): proyectos/<proyecto>/pages.py\n"
-        "    from pages import Pantalla  # noqa: F401\nexcept ImportError:\n    pass\n\n"
-        'scenarios(str(Path(__file__).resolve().parent.parent / "casos" / "features"))\n', encoding="utf-8")
-    marcas = "\n".join(f"    {c.replace('-', '_')}: caso {c}" for c in casos)
-    marcas += "\n" + "\n".join(f"    {r.replace('-', '_')}: requerimiento {r}" for r in rfs)
-    ejemplo = p.dir / "pages.py.ejemplo"
-    if not ejemplo.exists() and not (p.dir / "pages.py").exists():
-        ejemplo.write_text(PAGES_EJEMPLO, encoding="utf-8")
-    (t / "pytest.ini").write_text(
-        "[pytest]\npython_files = test_*.py\naddopts = -v --tb=short\nmarkers =\n" + marcas + "\n",
-        encoding="utf-8")
-
-
-PAGES_EJEMPLO = '''"""Selectores propios del proyecto (opcional).
-
-La biblioteca común ubica los elementos por su etiqueta visible y el texto de los botones.
-Si una pantalla no se deja ubicar así (lo verás en la captura o el trace del paso que falla),
-renombra este archivo a pages.py y sobrescribe solo el método que necesites.
-"""
-from qa_core.ui import Pantalla as Base
-
-
-class Pantalla(Base):
-    # Ejemplo: un campo sin etiqueta asociada que se ubica por su id
-    # def campo(self, campo):
-    #     if campo == "Código de ruta":
-    #         return self.page.locator("#txtCodRuta")
-    #     return super().campo(campo)
-
-    # Ejemplo: una grilla con selector propio
-    # VENTANA = ".modal.show, .ui-dialog:visible"
-    pass
-'''

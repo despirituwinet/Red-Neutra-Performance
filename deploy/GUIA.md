@@ -61,7 +61,8 @@ Para una prueba real, tu amigo conecta la VPN de WincoreH e inicia el runner en 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m playwright install chromium
+npm ci
+npx playwright install chromium
 ```
 
 En una consola de PowerShell 7, puede introducir la configuración de su entorno así:

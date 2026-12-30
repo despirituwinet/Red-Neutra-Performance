@@ -16,7 +16,7 @@ from app import storage
 RAIZ = Path(__file__).resolve().parent.parent
 WORKSPACE = Path(os.getenv("QA_WORKSPACE", RAIZ / "proyectos")).resolve()
 CARPETAS = ["Documento", "Documentacion", "Evidencias", "Observaciones", "TestSuit",
-            "casos/features", "casos/datos", "casos/sql", "tests"]
+            "casos/datos", "casos/sql"]
 _locks: dict[str, threading.RLock] = {}
 _glock = threading.Lock()
 _sync_inicial = False

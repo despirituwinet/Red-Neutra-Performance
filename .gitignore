@@ -12,6 +12,9 @@ config/github_tokens/
 config/usuarios.json
 config/usuarios.tmp
 
+# Dependencias de Playwright Test
+node_modules/
+
 # Datos de proyectos (no subir al repo)
 proyectos/
 /testsuit-*/

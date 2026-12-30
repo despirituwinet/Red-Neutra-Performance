@@ -2,7 +2,13 @@
 from __future__ import annotations
 
 import json
+import unicodedata
 from pathlib import Path
+
+
+def normalizar(texto: str) -> str:
+    texto = unicodedata.normalize("NFKD", texto or "")
+    return " ".join("".join(c for c in texto if not unicodedata.combining(c)).lower().split())
 
 
 class Mapa:
@@ -22,7 +28,6 @@ class Mapa:
         return self.datos.get("elementos", [])
 
     def buscar(self, texto: str, tipo: str | None = None) -> dict | None:
-        from qa_core.ui import normalizar
         objetivo = normalizar(texto)
         for el in self.elementos():
             if tipo and el.get("tipo") != tipo:
@@ -32,7 +37,6 @@ class Mapa:
         return None
 
     def buscar_contiene(self, texto: str, tipo: str | None = None) -> dict | None:
-        from qa_core.ui import normalizar
         objetivo = normalizar(texto)
         for el in self.elementos():
             if tipo and el.get("tipo") != tipo:

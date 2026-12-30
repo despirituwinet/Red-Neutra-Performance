@@ -9,6 +9,7 @@ import os
 import re
 import secrets
 import shutil
+import zipfile
 from pathlib import Path
 from typing import Literal
 
@@ -66,12 +67,13 @@ def login():
 
 
 @app.get("/api/config")
-def config():
+def config(request: Request):
     ok, motivo = ia.disponible()
     cfg_ia = ia_config.cargar()
     modelo = cfg_ia.get("modelo") or getattr(ia, "MODELO_ENV", "—")
     return {"analistas": analistas(), "ia": {"disponible": ok, "motivo": motivo, "modelo": modelo},
-            "servidor_ejecuta": ejecucion.SERVIDOR_EJECUTA, "runner_token": bool(RUNNER_TOKEN),
+            "servidor_ejecuta": ejecucion.SERVIDOR_EJECUTA or _ejecucion_en_este_equipo(request),
+            "ejecucion_en_este_equipo": _ejecucion_en_este_equipo(request), "runner_token": bool(RUNNER_TOKEN),
             "credenciales_solo_runner": ejecucion.CREDENCIALES_SOLO_RUNNER, "hoy": hoy()}
 
 
@@ -332,10 +334,26 @@ def archivo(slug: str, ruta: str):
     """Evidencias y reportes dentro de la carpeta del proyecto."""
     p = buscar(slug)
     f = (p.dir / ruta).resolve()
-    storage.bajar(f)
-    if p.dir.resolve() not in f.parents or not f.is_file():
+    if not f.is_relative_to(p.dir.resolve()):
         raise HTTPException(404)
-    return FileResponse(f, filename=f.name if f.suffix != ".html" else None)
+    storage.bajar(f)
+    if not f.is_file():
+        raise HTTPException(404)
+    cabeceras = None
+    if f.suffix.lower() == ".html":
+        cabeceras = {"Content-Security-Policy": "sandbox allow-scripts; connect-src 'none'; form-action 'none'"}
+    return FileResponse(f, filename=f.name if f.suffix.lower() != ".html" else None, headers=cabeceras)
+
+
+@app.get("/api/proyectos/{slug}/reporte-playwright/{tid}/{recurso:path}")
+def reporte_playwright(slug: str, tid: str, recurso: str):
+    from app import reportes_playwright
+
+    p = buscar(slug)
+    t = ejecucion.TRABAJOS.get(tid)
+    if not t or t["slug"] != slug or not t.get("resumen", {}).get("reporte_nativo") or not t.get("casos"):
+        raise HTTPException(404, "No hay reporte de Playwright para esta ejecución.")
+    return reportes_playwright.servir(p, t, recurso)
 
 
 @app.get("/api/proyectos/{slug}/video")
@@ -371,11 +389,18 @@ def casos(slug: str):
 
 
 # ------------------------------------------------------------------ automatización y ejecución
+class Automatizar(BaseModel):
+    motor: Literal["playwright-ts"] | None = None
+
+
 @app.post("/api/proyectos/{slug}/automatizar")
-def automatizar(slug: str):
+def automatizar(slug: str, a: Automatizar | None = None):
     p = buscar(slug)
     requiere(p, "aprobado", "automatizado")
     with lock(slug):
+        p.recargar()
+        if ejecucion.automatizacion_en_uso(slug):
+            raise HTTPException(409, "Detén o termina la ejecución del proyecto antes de regenerar la automatización.")
         try:
             return automatizacion.aplicar(p)
         except testsuite.ExcelAbierto as e:
@@ -384,7 +409,8 @@ def automatizar(slug: str):
 
 @app.get("/api/proyectos/{slug}/automatizacion")
 def estado_automatizacion(slug: str):
-    return buscar(slug).data.get("automatizacion") or {}
+    p = buscar(slug)
+    return (p.data.get("automatizacion") or {}) | {"preparada": automatizacion.preparada(p)}
 
 
 @app.get("/api/proyectos/{slug}/datos-prueba")
@@ -451,31 +477,50 @@ def asignar(slug: str, a: Asignar):
     return {"ok": True}
 
 
+def _ejecucion_en_este_equipo(request: Request) -> bool:
+    locales = {"127.0.0.1", "::1", "localhost"}
+    return (os.name == "nt" and not ejecucion.CREDENCIALES_SOLO_RUNNER
+            and request.client is not None and request.client.host in locales
+            and request.url.hostname in locales)
+
+
 class Ejecutar(BaseModel):
     casos: list[str]
     analista: str
+    visible: bool = False
     video: bool = False
     demo: bool = False
     credenciales: dict | None = None
 
 
 @app.post("/api/proyectos/{slug}/ejecutar")
-def ejecutar(slug: str, e: Ejecutar):
+def ejecutar(slug: str, e: Ejecutar, request: Request):
     p = buscar(slug)
     requiere(p, "aprobado", "automatizado")
     if not e.casos:
         raise HTTPException(400, "Selecciona al menos un caso")
     if ejecucion.CREDENCIALES_SOLO_RUNNER and e.credenciales:
         raise HTTPException(400, "Configura las credenciales de WincoreH y BD en el runner local.")
-    auto = {c["caso"]: c["automatizado"] for c in testsuite.leer_casos(p.testsuite)}
-    no_auto = [c for c in e.casos if auto.get(c) != "Si"]
-    if no_auto:
-        raise HTTPException(409, f"Estos casos aún no tienen todos sus pasos programados: {', '.join(no_auto[:10])}")
     cred = {k: v for k, v in (e.credenciales or {}).items()
             if k in ("BASE_URL", "APP_USER", "APP_PASSWORD", "DB_HOST", "DB_PORT", "DB_USER", "DB_PASSWORD")} or None
     if not e.demo and not ejecucion.CREDENCIALES_SOLO_RUNNER and not (cred or {}).get("BASE_URL"):
         raise HTTPException(400, "Guarda primero las credenciales de la aplicación (paso 5)")
-    t = ejecucion.crear(p, e.casos, e.analista, e.video, e.demo, cred)
+    with lock(slug):
+        p.recargar()
+        if not automatizacion.preparada(p):
+            if ejecucion.automatizacion_en_uso(slug):
+                raise HTTPException(409, "Termina la ejecución anterior para actualizar la automatización.")
+            try:
+                automatizacion.aplicar(p)
+            except testsuite.ExcelAbierto as exc:
+                raise HTTPException(423, str(exc)) from exc
+        auto = {c["caso"]: c["automatizado"] for c in testsuite.leer_casos(p.testsuite)}
+        no_auto = [c for c in e.casos if auto.get(c) != "Si"]
+        if no_auto:
+            raise HTTPException(409, f"Estos casos aún no tienen todos sus pasos programados: {', '.join(no_auto[:10])}")
+        automatizacion.actualizar_plantillas(p)
+        t = ejecucion.crear(p, e.casos, e.analista, e.video, e.demo, cred,
+                            visible=e.visible, equipo_local=_ejecucion_en_este_equipo(request))
     return {k: v for k, v in t.items() if k not in ("log", "credenciales")}
 
 
@@ -629,11 +674,14 @@ def _token(request: Request, x_runner_token: str | None = Header(None)):
 
 
 @app.get("/api/runner/siguiente", dependencies=[Depends(_token)])
-def runner_siguiente(analista: str = "", runner: str = ""):
-    t = ejecucion.siguiente_para(analista, runner)
+def runner_siguiente(analista: str = "", runner: str = "", playwright_ts: bool = False):
+    t = ejecucion.siguiente_para(analista, runner, playwright_ts=playwright_ts)
     if not t:
         return Response(status_code=204)
-    return {k: t[k] for k in ("id", "slug", "proyecto", "casos", "video", "demo", "fecha_dir")} | {"credenciales": t.get("credenciales")}
+    return {k: t[k] for k in ("id", "slug", "proyecto", "casos", "video", "demo", "fecha_dir")} | {
+        "credenciales": t.get("credenciales"), "motor_automatizacion": t["motor_automatizacion"],
+        "visible": t.get("visible", False)
+    }
 
 
 @app.get("/api/runner/paquete/{slug}", dependencies=[Depends(_token)])
@@ -660,6 +708,17 @@ async def runner_resultado(tid: str, request: Request):
     if tid not in ejecucion.TRABAJOS:
         raise HTTPException(404)
     ejecucion.aplicar_resultado(tid, await request.json())
+    return {"ok": True}
+
+
+@app.post("/api/runner/{tid}/evidencias", dependencies=[Depends(_token)])
+def runner_evidencias(tid: str, archivo: UploadFile = File(...)):
+    if tid not in ejecucion.TRABAJOS:
+        raise HTTPException(404)
+    try:
+        ejecucion.guardar_evidencias(tid, archivo.file)
+    except (zipfile.BadZipFile, zipfile.LargeZipFile):
+        raise HTTPException(422, "El archivo de evidencias no es un ZIP válido.") from None
     return {"ok": True}
 
 

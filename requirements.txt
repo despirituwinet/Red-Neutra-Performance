@@ -16,8 +16,4 @@ cryptography>=42
 supabase>=2.7.0
 
 # Ejecución (runner local y, opcional, servidor)
-pytest>=8
-pytest-bdd>=8
-pytest-playwright>=0.5
-pytest-html>=4.1
 pymysql>=1.1

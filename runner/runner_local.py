@@ -65,7 +65,9 @@ def atender(srv: Servidor, t: dict, trabajo_dir: Path):
 
     print(f"\n▶ Trabajo {tid}: {t['proyecto']} · {len(t['casos'])} casos {'(DEMO contra mock)' if t['demo'] else ''}")
     _, zbytes = srv.get(f"/api/runner/paquete/{t['slug']}")
-    proyecto_dir = trabajo_dir / t["slug"]
+    proyecto_dir = (trabajo_dir / t["slug"]).resolve()
+    if proyecto_dir.parent != trabajo_dir.resolve():
+        raise RuntimeError("Ruta de trabajo restringida al directorio del runner.")
     shutil.rmtree(proyecto_dir, ignore_errors=True)
     proyecto_dir.mkdir(parents=True)
     zipfile.ZipFile(io.BytesIO(zbytes)).extractall(proyecto_dir)
@@ -110,14 +112,23 @@ def atender(srv: Servidor, t: dict, trabajo_dir: Path):
         return orden["v"]
 
     env = {"VIDEO_MODE": "on" if t["video"] else "off", "TRACE_MODE": "retain-on-failure",
-           "HEADLESS": os.getenv("HEADLESS", "1"), "BROWSER_CHANNEL": os.getenv("BROWSER_CHANNEL", "")}
+           "HEADLESS": os.getenv("HEADLESS", "1"), "BROWSER_CHANNEL": os.getenv("BROWSER_CHANNEL", ""),
+           "QA_ID_EJECUCION": tid}
+    if t.get("visible"):
+        env.update(HEADLESS="0", BROWSER_CHANNEL="", QA_SLOW_MO="110")
     if t["demo"]:
         env["BASE_URL"] = ""
     else:
         env.update(cred)
         env["QA_EXIGIR_REAL"] = "1"  # sin URL no se ejecuta contra el mock: el caso queda BLOQUEADO con aviso
     importlib.reload(nucleo)  # toma cambios del runner sin tener que reiniciarlo
-    resumen = nucleo.ejecutar(proyecto_dir, t["casos"], evid, env, on_resultado, on_log, control=control)
+    try:
+        resumen = nucleo.ejecutar(proyecto_dir, t["casos"], evid, env, on_resultado, on_log, control=control)
+    except RuntimeError as exc:
+        on_log(f"ERROR: {exc}")
+        vaciar()
+        srv.post(f"/api/runner/{tid}/fin", {"error": str(exc), "sin_resultado": t["casos"]})
+        return
     vaciar()
 
     # 2) copia de las evidencias (capturas, textos de BD, traces, reporte html) en la carpeta Evidencias del proyecto
@@ -131,6 +142,7 @@ def atender(srv: Servidor, t: dict, trabajo_dir: Path):
         print("  Evidencias copiadas a la carpeta Evidencias del proyecto.")
     except Exception as e:
         print(f"  AVISO: no se pudieron copiar las evidencias al proyecto ({e}). Quedan en {evid}")
+        resumen["reporte_nativo"] = False
 
     srv.post(f"/api/runner/{tid}/fin", {**{k: v for k, v in resumen.items() if k != "reporte"},
                                         "evidencias_local": str(evid), "reporte_local": str(resumen.get("reporte", ""))})
@@ -152,7 +164,7 @@ def main():
     trabajo_dir = Path(a.carpeta)
     trabajo_dir.mkdir(parents=True, exist_ok=True)
     nombre = f"{a.analista or 'runner'}@{platform.node()}"
-    identidad = urllib.parse.urlencode({"analista": a.analista, "runner": nombre})
+    identidad = urllib.parse.urlencode({"analista": a.analista, "runner": nombre, "playwright_ts": 1})
     print(f"\nEsperando trabajos en {a.servidor} (Ctrl+C para salir)…")
     while True:
         try:
